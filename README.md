@@ -137,11 +137,11 @@ reverse-engineering notes are kept outside the published repository.
 
 ### Protocol verification status
 
-**F8Max (0001/0064), user report 2026-11-30:** connection, Family A detection and the battery
+**Picun F8 Max (0001/0064), user report 2026-11-30:** connection, Family A detection and the battery
 reply work; the reply carries the single headphone battery in the "left" slot (shown as 30 %).
 The percentage matches the level Android receives from the headset (both 30 %).
 Head tracking (0x7D) reports on once spatial audio is enabled, and recentering (0x7E 01) is
-acknowledged by the device with a 0x7E reply. The F8Max answers transparency/ANC level queries
+acknowledged by the device with a 0x7E reply. The F8 Max answers transparency/ANC level queries
 with level 0, so the app shows the last level it sent there.
 
 Only two things are confirmed by ear on real ANC-05Max hardware: the BLE service/characteristics

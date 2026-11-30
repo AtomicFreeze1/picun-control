@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
+import io.github.picuncontrol.model.DisplayName
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.model.Feature
 import io.github.picuncontrol.ui.theme.Glass
@@ -271,7 +272,7 @@ private fun HeroCard(state: AppUiState, vm: AppViewModel) {
         )
         // Model line only when it adds something; product codes live in Settings.
         val title = state.displayTitle()
-        val model = state.model?.name?.takeUnless { it.equals(title, ignoreCase = true) }
+        val model = state.model?.name?.let(DisplayName::pretty)?.takeUnless { it.equals(title, ignoreCase = true) }
           ?: if (state.model == null) stringResource(R.string.unknown_model) else null
         if (model != null) {
           Text(

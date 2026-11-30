@@ -60,6 +60,7 @@ import androidx.core.net.toUri
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
+import io.github.picuncontrol.model.DisplayName
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.model.PicunModel
 import io.github.picuncontrol.ui.theme.Glass
@@ -241,7 +242,7 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
             Column(Modifier.weight(1f)) {
               Text(stringResource(R.string.last_device), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
               Text(
-                last.second.ifBlank { last.first },
+                DisplayName.pretty(last.second).ifBlank { last.first },
                 style = MaterialTheme.typography.titleMedium,
                 color = g.textPrimary,
                 maxLines = 1,
@@ -370,7 +371,7 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, model: PicunModel?, on
   val g = Glass.colors
   val advert = device.advert
   val subtitle = when {
-    model != null -> stringResource(R.string.scan_model_family, model.name, model.family.name)
+    model != null -> stringResource(R.string.scan_model_family, DisplayName.pretty(model.name), model.family.name)
     advert != null -> stringResource(R.string.device_family_product, advert.family.name, advert.productType, advert.productNumber)
     else -> stringResource(R.string.device_compatible)
   }
@@ -385,7 +386,7 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, model: PicunModel?, on
     Spacer(Modifier.width(16.dp))
     Column(Modifier.weight(1f)) {
       Text(
-        device.name.trim().ifBlank { stringResource(R.string.default_device_name) },
+        DisplayName.pretty(device.name).ifBlank { stringResource(R.string.default_device_name) },
         style = MaterialTheme.typography.bodyLarge,
         color = g.textPrimary,
         maxLines = 1,
