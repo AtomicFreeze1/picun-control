@@ -65,7 +65,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import io.github.picuncontrol.R
+import io.github.picuncontrol.data.EqPreset
 import io.github.picuncontrol.data.EqPresets
 import io.github.picuncontrol.protocol.Commands.NoiseMode
 import io.github.picuncontrol.protocol.Protocol.Family
@@ -84,11 +88,11 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
   val draft = state.eqDraft
 
   SectionCard(
-    title = "Equalizer",
+    title = stringResource(R.string.eq_title),
     subtitle = when {
-      eqEnabled == null -> "Waiting for the earbuds…"
-      eqEnabled -> "On · 10 bands, −6…+6 dB"
-      else -> "Off"
+      eqEnabled == null -> stringResource(R.string.waiting_for_earbuds)
+      eqEnabled -> stringResource(R.string.eq_on)
+      else -> stringResource(R.string.toggle_off)
     },
     icon = Icons.Rounded.Equalizer,
     iconColor = g.purple,
@@ -104,7 +108,7 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
     ) {
       EqPresets.BUILT_IN.forEach { preset ->
         GlassChip(
-          text = preset.name,
+          text = builtInPresetName(preset),
           selected = preset.gains == draft,
           onClick = { vm.applyEqPreset(preset) },
           enabled = enabled,
@@ -117,12 +121,13 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
           onClick = { vm.applyEqPreset(preset) },
           enabled = enabled,
           trailing = {
+            val deleteDescription = stringResource(R.string.cd_delete_preset, preset.name)
             Box(
               Modifier
                 .size(22.dp)
                 .clip(CircleShape)
                 .clickable(onClick = { vm.deleteCustomPreset(preset.name) })
-                .semantics { contentDescription = "Delete preset ${preset.name}" },
+                .semantics { contentDescription = deleteDescription },
               contentAlignment = Alignment.Center,
             ) {
               Icon(
@@ -158,7 +163,8 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
           )
           Text(
             if (gain > 0) "+$gain" else "$gain",
-            style = MaterialTheme.typography.labelLarge,
+            // Signed numbers must keep their sign on the left in RTL locales too.
+            style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
             modifier = Modifier.width(34.dp),
             textAlign = TextAlign.End,
             color = g.textPrimary,
@@ -169,14 +175,14 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
 
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       GlassButton(
-        if (state.eqDirty) "Apply" else "Applied",
+        if (state.eqDirty) stringResource(R.string.action_apply) else stringResource(R.string.eq_applied),
         onClick = vm::applyEq,
         enabled = enabled && state.eqDirty,
         accent = g.purple,
         modifier = Modifier.weight(1f),
       )
       GlassButton(
-        "Save preset",
+        stringResource(R.string.action_save_preset),
         onClick = { saveOpen = true },
         enabled = enabled,
         style = GlassButtonStyle.Glass,
@@ -186,21 +192,18 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
     }
 
     if (state.model?.supportsIndexPresets == true) {
-      InfoText(
-        "This model accepts preset numbers rather than raw gains in the official app. " +
-          "Custom bands may be ignored by the firmware.",
-      )
+      InfoText(stringResource(R.string.eq_index_info))
     } else {
-      InfoText("Custom presets are stored on this phone only.")
+      InfoText(stringResource(R.string.eq_local_info))
     }
   }
 
   if (saveOpen) {
     var name by rememberSaveable { mutableStateOf("") }
     GlassAlert(
-      title = "Save EQ preset",
+      title = stringResource(R.string.save_preset_title),
       onDismiss = { saveOpen = false },
-      confirmLabel = "Save",
+      confirmLabel = stringResource(R.string.action_save),
       confirmEnabled = name.isNotBlank(),
       onConfirm = {
         vm.saveCustomPreset(name)
@@ -208,11 +211,11 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
       },
     ) {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Saved locally for this pair of earbuds.")
+        Text(stringResource(R.string.save_preset_body))
         OutlinedTextField(
           value = name,
           onValueChange = { name = it.take(24) },
-          label = { Text("Preset name") },
+          label = { Text(stringResource(R.string.preset_name_label)) },
           singleLine = true,
           shape = RoundedCornerShape(14.dp),
           colors = OutlinedTextFieldDefaults.colors(
@@ -234,13 +237,14 @@ private fun EqCurve(gains: List<Int>, active: Boolean) {
     animateFloatAsState(gains.getOrElse(i) { 0 }.toFloat(), tween(260), label = "band$i")
   }
   val color = if (active) g.purple else g.textTertiary
+  val description = stringResource(R.string.cd_eq_curve)
   Canvas(
     Modifier
       .fillMaxWidth()
       .height(86.dp)
       .clip(RoundedCornerShape(18.dp))
       .glass(g, RoundedCornerShape(18.dp))
-      .semantics { contentDescription = "Equalizer curve" },
+      .semantics { contentDescription = description },
   ) {
     val pad = 10.dp.toPx()
     val w = size.width - pad * 2
@@ -286,30 +290,32 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
   var levelSlider by remember(level) { mutableFloatStateOf(nearestAncIndex(level).toFloat()) }
 
   SectionCard(
-    title = "Noise control",
+    title = stringResource(R.string.noise_title),
     subtitle = when (noise?.mode) {
-      NoiseMode.OFF -> "Off"
-      NoiseMode.ANC -> "Noise cancelling" + if (familyA && noise.level != 0) " · level ${noise.level}" else ""
-      NoiseMode.TRANSPARENCY -> "Transparency" + if (familyA && noise.level != 0) " · level ${noise.level}" else ""
-      null -> "Waiting for the earbuds…"
+      NoiseMode.OFF -> stringResource(R.string.toggle_off)
+      NoiseMode.ANC ->
+        if (familyA && noise.level != 0) stringResource(R.string.noise_anc_level, noise.level) else stringResource(R.string.noise_anc)
+      NoiseMode.TRANSPARENCY ->
+        if (familyA && noise.level != 0) stringResource(R.string.noise_transparency_level, noise.level) else stringResource(R.string.noise_transparency)
+      null -> stringResource(R.string.waiting_for_earbuds)
     },
     icon = Icons.Rounded.NoiseAware,
     iconColor = g.indigo,
   ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-      ModeOrb("Off", Icons.Rounded.NoiseControlOff, noise?.mode == NoiseMode.OFF, Color(0xFF8E8E93), enabled, {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      ModeOrb(stringResource(R.string.toggle_off), Icons.Rounded.NoiseControlOff, noise?.mode == NoiseMode.OFF, Color(0xFF8E8E93), enabled, {
         vm.setNoiseMode(NoiseMode.OFF)
-      })
-      ModeOrb("Noise cancel", Icons.Rounded.NoiseAware, noise?.mode == NoiseMode.ANC, g.indigo, enabled, {
+      }, Modifier.weight(1f))
+      ModeOrb(stringResource(R.string.noise_orb_anc), Icons.Rounded.NoiseAware, noise?.mode == NoiseMode.ANC, g.indigo, enabled, {
         vm.setNoiseMode(NoiseMode.ANC)
-      })
-      ModeOrb("Transparency", Icons.Rounded.Hearing, noise?.mode == NoiseMode.TRANSPARENCY, g.teal, enabled, {
+      }, Modifier.weight(1f))
+      ModeOrb(stringResource(R.string.noise_transparency), Icons.Rounded.Hearing, noise?.mode == NoiseMode.TRANSPARENCY, g.teal, enabled, {
         vm.setNoiseMode(NoiseMode.TRANSPARENCY)
-      })
+      }, Modifier.weight(1f))
     }
 
     if (familyA && noise?.mode == NoiseMode.ANC) {
-      Text("Strength", style = MaterialTheme.typography.labelLarge, color = g.textPrimary)
+      Text(stringResource(R.string.noise_strength), style = MaterialTheme.typography.labelLarge, color = g.textPrimary)
       GlassSlider(
         value = levelSlider,
         onValueChange = { levelSlider = it },
@@ -320,11 +326,11 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
         accent = g.indigo,
       )
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Low", style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
-        Text("High", style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
+        Text(stringResource(R.string.level_low), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
+        Text(stringResource(R.string.level_high), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
       }
       GlassButton(
-        if (state.adaptiveDetecting) "Adapting…" else "Run adaptive ANC",
+        if (state.adaptiveDetecting) stringResource(R.string.adaptive_running) else stringResource(R.string.action_adaptive),
         onClick = vm::startAdaptiveNoise,
         enabled = enabled && !state.adaptiveDetecting,
         style = GlassButtonStyle.Tinted,
@@ -333,14 +339,14 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
         modifier = Modifier.fillMaxWidth(),
       )
       if (state.values.adaptiveLevel != null) {
-        InfoText("Last adaptive result: ${state.values.adaptiveLevel}")
+        InfoText(stringResource(R.string.adaptive_result, state.values.adaptiveLevel))
       }
     }
 
     if (familyA && noise?.mode == NoiseMode.TRANSPARENCY) {
-      Text("Transparency level", style = MaterialTheme.typography.labelLarge, color = g.textPrimary)
+      Text(stringResource(R.string.transparency_level), style = MaterialTheme.typography.labelLarge, color = g.textPrimary)
       ChoiceRow(
-        labels = listOf("Low", "Medium", "High"),
+        labels = listOf(stringResource(R.string.level_low), stringResource(R.string.level_medium), stringResource(R.string.level_high)),
         selected = when (noise.level) {
           2 -> 0
           8 -> 1
@@ -353,7 +359,7 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
     }
 
     if (!familyA) {
-      InfoText("Family B firmware only exposes off, ANC and transparency — no levels.")
+      InfoText(stringResource(R.string.noise_family_b_info))
     }
   }
 }
@@ -382,11 +388,11 @@ fun VolumeCard(state: AppUiState, vm: AppViewModel) {
   var slider by remember(volume) { mutableFloatStateOf((volume ?: 0).toFloat()) }
 
   SectionCard(
-    title = "Volume",
+    title = stringResource(R.string.volume_title),
     subtitle = when {
-      volume == null -> "Waiting for the earbuds…"
-      slider.roundToInt() == volume -> "$volume%"
-      else -> "${slider.roundToInt()}% · earbuds report $volume%"
+      volume == null -> stringResource(R.string.waiting_for_earbuds)
+      slider.roundToInt() == volume -> stringResource(R.string.percent_value, volume)
+      else -> stringResource(R.string.volume_differs, slider.roundToInt(), volume)
     },
     icon = Icons.AutoMirrored.Rounded.VolumeUp,
     iconColor = g.blue,
@@ -406,9 +412,9 @@ fun VolumeCard(state: AppUiState, vm: AppViewModel) {
       Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = g.textSecondary)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      GlassButton("Mute", onClick = { vm.setVolume(0) }, enabled = enabled, style = GlassButtonStyle.Glass, compact = true, modifier = Modifier.weight(1f))
-      GlassButton("50%", onClick = { vm.setVolume(50) }, enabled = enabled, style = GlassButtonStyle.Glass, compact = true, modifier = Modifier.weight(1f))
-      GlassButton("Max", onClick = { vm.setVolume(100) }, enabled = enabled, style = GlassButtonStyle.Glass, compact = true, modifier = Modifier.weight(1f))
+      GlassButton(stringResource(R.string.action_mute), onClick = { vm.setVolume(0) }, enabled = enabled, style = GlassButtonStyle.Glass, compact = true, modifier = Modifier.weight(1f))
+      GlassButton(stringResource(R.string.percent_value, 50), onClick = { vm.setVolume(50) }, enabled = enabled, style = GlassButtonStyle.Glass, compact = true, modifier = Modifier.weight(1f))
+      GlassButton(stringResource(R.string.action_max), onClick = { vm.setVolume(100) }, enabled = enabled, style = GlassButtonStyle.Glass, compact = true, modifier = Modifier.weight(1f))
     }
   }
 }
@@ -419,11 +425,11 @@ fun PlaybackCard(state: AppUiState, vm: AppViewModel) {
   val enabled = state.controlsEnabled && state.isReady
   val playing = state.values.playState
   SectionCard(
-    title = "Playback",
+    title = stringResource(R.string.playback_title),
     subtitle = when (playing) {
-      true -> "Playing · media keys go to the connected source"
-      false -> "Paused · media keys go to the connected source"
-      null -> "Sends media keys to the connected source."
+      true -> stringResource(R.string.playback_playing)
+      false -> stringResource(R.string.playback_paused)
+      null -> stringResource(R.string.playback_idle)
     },
     icon = Icons.Rounded.MusicNote,
     iconColor = g.pink,
@@ -433,16 +439,16 @@ fun PlaybackCard(state: AppUiState, vm: AppViewModel) {
       horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      GlassIconButton(Icons.Rounded.SkipPrevious, "Previous track", vm::previousTrack, enabled = enabled, size = 54.dp)
+      GlassIconButton(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), vm::previousTrack, enabled = enabled, size = 54.dp)
       GlassIconButton(
         if (playing == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-        if (playing == true) "Pause" else "Play",
+        if (playing == true) stringResource(R.string.cd_pause) else stringResource(R.string.cd_play),
         vm::playPause,
         enabled = enabled,
         size = 72.dp,
         filled = g.pink,
       )
-      GlassIconButton(Icons.Rounded.SkipNext, "Next track", vm::nextTrack, enabled = enabled, size = 54.dp)
+      GlassIconButton(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), vm::nextTrack, enabled = enabled, size = 54.dp)
     }
   }
 }
@@ -452,21 +458,21 @@ fun FindCard(state: AppUiState, vm: AppViewModel) {
   val g = Glass.colors
   val enabled = state.controlsEnabled && state.isReady
   SectionCard(
-    title = "Find my earbuds",
-    subtitle = if (state.values.beeping) "Playing a locating sound…" else "Plays a locating beep through the earbuds.",
+    title = stringResource(R.string.find_title),
+    subtitle = if (state.values.beeping) stringResource(R.string.find_playing) else stringResource(R.string.find_idle),
     icon = Icons.Rounded.NotificationsActive,
     iconColor = g.orange,
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       GlassButton(
-        "Play sound",
+        stringResource(R.string.action_play_sound),
         onClick = { vm.beep(true) },
         enabled = enabled && !state.values.beeping,
         accent = g.orange,
         modifier = Modifier.weight(1f),
       )
       GlassButton(
-        "Stop",
+        stringResource(R.string.action_stop),
         onClick = { vm.beep(false) },
         enabled = enabled,
         style = GlassButtonStyle.Glass,
@@ -482,8 +488,8 @@ fun FindCard(state: AppUiState, vm: AppViewModel) {
 fun LanguageCard(state: AppUiState, vm: AppViewModel) {
   ChoiceCard(
     state = state,
-    title = "Prompt language",
-    subtitle = "Language of the voice prompts stored in the earbuds.",
+    title = stringResource(R.string.language_title),
+    subtitle = stringResource(R.string.language_subtitle),
     icon = Icons.Rounded.Translate,
     iconColor = Glass.colors.blue,
     labels = listOf("English", "中文"),
@@ -500,11 +506,11 @@ fun LanguageCard(state: AppUiState, vm: AppViewModel) {
 fun MicModeCard(state: AppUiState, vm: AppViewModel) {
   ChoiceCard(
     state = state,
-    title = "Mic mode",
-    subtitle = "How the earbud microphones are used.",
+    title = stringResource(R.string.mic_title),
+    subtitle = stringResource(R.string.mic_subtitle),
     icon = Icons.Rounded.Mic,
     iconColor = Glass.colors.pink,
-    labels = listOf("Multimedia", "Recitation", "Dictation"),
+    labels = listOf(stringResource(R.string.mic_multimedia), stringResource(R.string.mic_recitation), stringResource(R.string.mic_dictation)),
     selected = state.values.micMode,
     onSelect = vm::setMicMode,
   )
@@ -514,11 +520,11 @@ fun MicModeCard(state: AppUiState, vm: AppViewModel) {
 fun VolumeLimitCard(state: AppUiState, vm: AppViewModel) {
   ChoiceCard(
     state = state,
-    title = "Volume limit",
-    subtitle = "Caps the maximum output of the earbuds.",
+    title = stringResource(R.string.limit_title),
+    subtitle = stringResource(R.string.limit_subtitle),
     icon = Icons.AutoMirrored.Rounded.VolumeDown,
     iconColor = Glass.colors.orange,
-    labels = listOf("Normal", "93 dB", "85 dB"),
+    labels = listOf(stringResource(R.string.limit_normal), stringResource(R.string.limit_db, 93), stringResource(R.string.limit_db, 85)),
     selected = when (state.values.volumeLimit) {
       16 -> 0
       8 -> 1
@@ -533,11 +539,11 @@ fun VolumeLimitCard(state: AppUiState, vm: AppViewModel) {
 fun LeakModeCard(state: AppUiState, vm: AppViewModel) {
   ChoiceCard(
     state = state,
-    title = "Sound mode",
-    subtitle = "Leak-proof tuning for the earbuds' open design.",
+    title = stringResource(R.string.leak_title),
+    subtitle = stringResource(R.string.leak_subtitle),
     icon = Icons.Rounded.Waves,
     iconColor = Glass.colors.teal,
-    labels = listOf("Bass boost", "Leak-proof", "Vocal"),
+    labels = listOf(stringResource(R.string.leak_bass), stringResource(R.string.leak_proof), stringResource(R.string.leak_vocal)),
     selected = state.values.leakMode,
     onSelect = vm::setLeakMode,
   )
@@ -547,11 +553,11 @@ fun LeakModeCard(state: AppUiState, vm: AppViewModel) {
 fun LightCard(state: AppUiState, vm: AppViewModel) {
   ChoiceCard(
     state = state,
-    title = "RGB light",
-    subtitle = "Lighting effect on the earbuds.",
+    title = stringResource(R.string.light_title),
+    subtitle = stringResource(R.string.light_subtitle),
     icon = Icons.Rounded.Lightbulb,
     iconColor = Glass.colors.yellow,
-    labels = listOf("Off", "Steady", "Gradient"),
+    labels = listOf(stringResource(R.string.toggle_off), stringResource(R.string.light_steady), stringResource(R.string.light_gradient)),
     selected = state.values.lightMode,
     onSelect = vm::setLightMode,
   )
@@ -561,11 +567,11 @@ fun LightCard(state: AppUiState, vm: AppViewModel) {
 fun TouchCard(state: AppUiState, vm: AppViewModel) {
   ChoiceCard(
     state = state,
-    title = "Touch controls",
-    subtitle = "Touch gestures on the earbuds.",
+    title = stringResource(R.string.touch_title),
+    subtitle = stringResource(R.string.touch_subtitle),
     icon = Icons.Rounded.TouchApp,
     iconColor = Glass.colors.purple,
-    labels = listOf("Off", "Basic", "Advanced"),
+    labels = listOf(stringResource(R.string.toggle_off), stringResource(R.string.touch_basic), stringResource(R.string.touch_advanced)),
     selected = state.values.touchControls,
     onSelect = vm::setTouchControls,
   )
@@ -577,11 +583,11 @@ fun HeatingCard(state: AppUiState, vm: AppViewModel) {
   val enabled = state.controlsEnabled && state.isReady
   val heating = state.values.heating
   SectionCard(
-    title = "Heating",
+    title = stringResource(R.string.heating_title),
     subtitle = when {
-      heating == null -> "Gaming-headset ear-cup heating."
-      heating.on -> "On · level ${heating.level}"
-      else -> "Off"
+      heating == null -> stringResource(R.string.heating_idle)
+      heating.on -> stringResource(R.string.heating_on_level, heating.level)
+      else -> stringResource(R.string.toggle_off)
     },
     icon = Icons.Rounded.LocalFireDepartment,
     iconColor = g.red,
@@ -595,7 +601,7 @@ fun HeatingCard(state: AppUiState, vm: AppViewModel) {
   ) {
     if (heating?.on == true) {
       ChoiceRow(
-        labels = listOf("Low", "Medium", "High"),
+        labels = listOf(stringResource(R.string.level_low), stringResource(R.string.level_medium), stringResource(R.string.level_high)),
         selected = (heating.level - 1).coerceIn(0, 2),
         enabled = enabled,
         onSelect = { vm.setHeating(true, it + 1) },
@@ -609,8 +615,8 @@ fun HeadTrackingCard(state: AppUiState, vm: AppViewModel) {
   val g = Glass.colors
   val enabled = state.controlsEnabled && state.isReady
   SectionCard(
-    title = "Head tracking",
-    subtitle = "Spatial audio follows your head.",
+    title = stringResource(R.string.head_title),
+    subtitle = stringResource(R.string.head_subtitle),
     icon = Icons.Rounded.SpatialAudio,
     iconColor = g.indigo,
     trailing = {
@@ -622,7 +628,7 @@ fun HeadTrackingCard(state: AppUiState, vm: AppViewModel) {
     },
   ) {
     GlassButton(
-      "Recenter",
+      stringResource(R.string.action_recenter),
       onClick = vm::resetHeadTracking,
       enabled = enabled && state.values.headTracking == true,
       style = GlassButtonStyle.Glass,
@@ -650,4 +656,15 @@ private fun ChoiceCard(
       onSelect = onSelect,
     )
   }
+}
+
+/** Built-in presets are stored under their English IDs; custom ones keep the user's name. */
+@Composable
+private fun builtInPresetName(preset: EqPreset): String = when (preset) {
+  EqPresets.FLAT -> stringResource(R.string.preset_flat)
+  EqPresets.BASS -> stringResource(R.string.preset_bass)
+  EqPresets.VOCAL -> stringResource(R.string.preset_vocal)
+  EqPresets.TREBLE -> stringResource(R.string.preset_treble)
+  EqPresets.LOUDNESS -> stringResource(R.string.preset_loudness)
+  else -> preset.name
 }

@@ -29,6 +29,12 @@ crash reporting. The model catalogue is bundled in the APK.
 - **Safety** — every incoming packet is length- and CRC-validated; destructive commands (rename,
   clear pairing, factory reset) are behind explicit confirmation dialogs.
 
+## Languages
+
+English, German, Danish, French, Russian and Arabic (right-to-left). The app follows the system
+language; on Android 13+ it can also be set per app in the system settings. All user-visible text,
+including connection errors and the diagnostics log notes, lives in `res/values*/strings.xml`.
+
 ## Design
 
 A frosted-glass ("liquid glass") interface written in plain Compose, without extra UI libraries:

@@ -3,3 +3,5 @@
 - Restarting a scan no longer fails; duplicate queued commands are merged
 - Permission prompt appears directly when tapping Scan
 - Much smaller release APK (R8 shrinking)
+- Now in German, Danish, French, Russian and Arabic (right-to-left)
+- Fixed flickering of the frosted top bar when text scrolls beneath it

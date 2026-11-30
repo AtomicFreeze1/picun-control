@@ -31,6 +31,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import io.github.picuncontrol.R
+import io.github.picuncontrol.text.UiText
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.ble.PicunConnection.LogDirection
 import io.github.picuncontrol.protocol.Commands
@@ -40,33 +46,33 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private class QueryItem(val label: String, val bytes: ByteArray?)
+private class QueryItem(@StringRes val label: Int, val bytes: ByteArray?)
 
 private fun probesFor(family: Family): List<QueryItem> = listOf(
-  QueryItem("Battery", Commands.queryBattery(family)),
-  QueryItem("Volume", Commands.queryVolume(family)),
-  QueryItem("Low latency", Commands.queryGameMode(family)),
-  QueryItem("Noise mode", Commands.queryNoise(family)),
-  QueryItem("Adaptive ANC", Commands.queryAdaptiveNoise(family)),
-  QueryItem("Equalizer", Commands.queryEq(family)),
-  QueryItem("Spatial audio", Commands.querySpatial(family)),
-  QueryItem("Prompt language", Commands.queryLanguage(family)),
-  QueryItem("Play state", Commands.queryPlayState(family)),
-  QueryItem("Bluetooth name", Commands.queryName(family)),
-  QueryItem("Mic mode", Commands.queryMicMode(family)),
-  QueryItem("Volume limit", Commands.queryVolumeLimit(family)),
-  QueryItem("Sound mode", Commands.queryLeakMode(family)),
-  QueryItem("RGB light", Commands.queryLight(family)),
-  QueryItem("Heating", Commands.queryHeating(family)),
-  QueryItem("Somatosensory", Commands.querySomatosensory(family)),
-  QueryItem("Head tracking", Commands.queryHeadTracking(family)),
-  QueryItem("Touch controls", Commands.queryTouchControls(family)),
-  QueryItem("Wear detection", Commands.queryWearDetection(family)),
-  QueryItem("Windproof", Commands.queryWindproof(family)),
-  QueryItem("LDAC", Commands.queryLdac(family)),
-  QueryItem("Bass boost", Commands.queryBassBoost(family)),
-  QueryItem("Sleep mode", Commands.querySleep(family)),
-  QueryItem("Wallpaper", Commands.queryWallpaper(family)),
+  QueryItem(R.string.probe_battery, Commands.queryBattery(family)),
+  QueryItem(R.string.volume_title, Commands.queryVolume(family)),
+  QueryItem(R.string.feature_low_latency, Commands.queryGameMode(family)),
+  QueryItem(R.string.probe_noise_mode, Commands.queryNoise(family)),
+  QueryItem(R.string.probe_adaptive, Commands.queryAdaptiveNoise(family)),
+  QueryItem(R.string.eq_title, Commands.queryEq(family)),
+  QueryItem(R.string.feature_spatial, Commands.querySpatial(family)),
+  QueryItem(R.string.language_title, Commands.queryLanguage(family)),
+  QueryItem(R.string.probe_play_state, Commands.queryPlayState(family)),
+  QueryItem(R.string.rename_label, Commands.queryName(family)),
+  QueryItem(R.string.mic_title, Commands.queryMicMode(family)),
+  QueryItem(R.string.limit_title, Commands.queryVolumeLimit(family)),
+  QueryItem(R.string.leak_title, Commands.queryLeakMode(family)),
+  QueryItem(R.string.light_title, Commands.queryLight(family)),
+  QueryItem(R.string.heating_title, Commands.queryHeating(family)),
+  QueryItem(R.string.feature_motion, Commands.querySomatosensory(family)),
+  QueryItem(R.string.head_title, Commands.queryHeadTracking(family)),
+  QueryItem(R.string.touch_title, Commands.queryTouchControls(family)),
+  QueryItem(R.string.feature_wear, Commands.queryWearDetection(family)),
+  QueryItem(R.string.feature_wind, Commands.queryWindproof(family)),
+  QueryItem(R.string.feature_ldac, Commands.queryLdac(family)),
+  QueryItem(R.string.feature_bass_boost, Commands.queryBassBoost(family)),
+  QueryItem(R.string.feature_sleep, Commands.querySleep(family)),
+  QueryItem(R.string.probe_wallpaper, Commands.queryWallpaper(family)),
 )
 
 @Composable
@@ -84,12 +90,12 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
     listState = listState,
     bar = {
       GlassTopBar(
-        title = "Diagnostics",
-        subtitle = state.title,
+        title = stringResource(R.string.diag_title),
+        subtitle = state.displayTitle(),
         leading = {
           GlassIconButton(
             Icons.AutoMirrored.Rounded.ArrowBackIos,
-            contentDescription = "Back",
+            contentDescription = stringResource(R.string.cd_back),
             onClick = { vm.setAdvanced(false) },
             iconOffsetX = 3.dp,
           )
@@ -97,14 +103,14 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
         actions = {
           GlassIconButton(
             Icons.Rounded.ContentCopy,
-            contentDescription = "Copy log",
+            contentDescription = stringResource(R.string.cd_copy_log),
             enabled = state.log.isNotEmpty(),
             onClick = {
               clipboard?.setPrimaryClip(
-                ClipData.newPlainText("Picun Control log", state.log.joinToString("\n") { formatLog(it) }),
+                ClipData.newPlainText("Picun Control log", state.log.joinToString("\n") { formatLog(it, context) }),
               )
               // Android 13+ shows its own clipboard confirmation.
-              if (Build.VERSION.SDK_INT < 33) vm.showMessage("Log copied")
+              if (Build.VERSION.SDK_INT < 33) vm.showMessage(UiText.Res(R.string.log_copied))
             },
           )
         },
@@ -113,23 +119,22 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
   ) {
     item(key = "probes") {
       SectionCard(
-        title = "Read-only probes",
-        subtitle = "Sends the official query for each feature, including ones the catalogue hides. " +
-          "Queries never change settings.",
+        title = stringResource(R.string.probes_title),
+        subtitle = stringResource(R.string.probes_subtitle),
         icon = Icons.Rounded.Radar,
         iconColor = g.teal,
       ) {
         Text(
-          "Protocol: ${family?.let { "Family ${it.name}" } ?: "not detected"} · ${state.title}",
+          stringResource(R.string.probes_protocol, family?.let { stringResource(R.string.protocol_family, it.name) } ?: stringResource(R.string.protocol_not_detected), state.displayTitle()),
           style = MaterialTheme.typography.bodySmall,
           color = g.textPrimary,
         )
         when {
-          family == null -> InfoText("Connect first; the query bytes depend on the protocol family.")
+          family == null -> InfoText(stringResource(R.string.probes_connect_first))
           !probesOpen -> {
-            InfoText("${queries.size} probes available.")
+            InfoText(pluralStringResource(R.plurals.probes_available, queries.size, queries.size))
             GlassButton(
-              "Show probes",
+              stringResource(R.string.action_show_probes),
               onClick = { probesOpen = true },
               style = GlassButtonStyle.Tinted,
               accent = g.teal,
@@ -137,13 +142,13 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
             )
           }
           else -> {
-            InfoText("Greyed-out probes have no Family B variant in the official app.")
+            InfoText(stringResource(R.string.probes_grey_info))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
               queries.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                   row.forEach { query ->
                     GlassButton(
-                      query.label,
+                      stringResource(query.label),
                       onClick = { vm.experimentalQuery(query.bytes) },
                       enabled = state.isReady && query.bytes != null,
                       style = GlassButtonStyle.Glass,
@@ -156,7 +161,7 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
               }
             }
             GlassButton(
-              "Hide probes",
+              stringResource(R.string.action_hide_probes),
               onClick = { probesOpen = false },
               style = GlassButtonStyle.Tinted,
               accent = g.teal,
@@ -171,17 +176,17 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
     if (isF8Max) {
       item(key = "f8light") {
         SectionCard(
-          title = "Experimental F8 Max light test",
-          subtitle = "Test values 0, 1 and 2 individually.",
+          title = stringResource(R.string.f8_title),
+          subtitle = stringResource(R.string.f8_subtitle),
           icon = Icons.Rounded.Lightbulb,
           iconColor = g.yellow,
           tint = g.yellow.copy(alpha = 0.06f),
         ) {
-          InfoText("The meaning of these values is unverified. Test one value at a time and observe the LED.")
+          InfoText(stringResource(R.string.f8_info))
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0, 1, 2).forEach { value ->
               GlassButton(
-                "Send $value",
+                stringResource(R.string.f8_send, value),
                 onClick = { vm.setLightMode(value) },
                 enabled = state.isReady && family == Family.A,
                 style = GlassButtonStyle.Glass,
@@ -196,9 +201,9 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
 
     item(key = "logHeader") {
       Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        SectionHeader("Raw log (${state.log.size})", modifier = Modifier.weight(1f))
+        SectionHeader(stringResource(R.string.log_header, state.log.size), modifier = Modifier.weight(1f))
         GlassButton(
-          "Clear",
+          stringResource(R.string.action_clear),
           onClick = vm::clearLog,
           enabled = state.log.isNotEmpty(),
           style = GlassButtonStyle.Glass,
@@ -211,7 +216,7 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
     if (state.log.isEmpty()) {
       item(key = "logEmpty") {
         GlassPanel {
-          InfoText("No traffic yet. Commands and replies will appear here as hex bytes.")
+          InfoText(stringResource(R.string.log_empty))
         }
       }
     } else {
@@ -226,7 +231,8 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
         ) {
           state.log.take(VISIBLE_LOG_LINES).forEach { entry -> LogLine(entry) }
           if (state.log.size > VISIBLE_LOG_LINES) {
-            InfoText("… ${state.log.size - VISIBLE_LOG_LINES} older lines (included when copying)")
+            val older = state.log.size - VISIBLE_LOG_LINES
+            InfoText(pluralStringResource(R.plurals.log_older, older, older))
           }
         }
       }
@@ -236,7 +242,7 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
       Row(Modifier.padding(horizontal = 6.dp)) {
         IconLine(
           Icons.Rounded.Shield,
-          "CRC-invalid packets are dropped and logged, never acted on. There is no arbitrary-hex sender.",
+          stringResource(R.string.safety_info),
         )
       }
     }
@@ -252,7 +258,7 @@ private fun LogLine(entry: PicunConnection.LogEntry) {
     LogDirection.INFO -> g.textSecondary
   }
   Text(
-    formatLog(entry),
+    formatLog(entry, LocalContext.current),
     fontFamily = FontFamily.Monospace,
     fontSize = 12.sp,
     lineHeight = 16.sp,
@@ -265,12 +271,12 @@ private const val VISIBLE_LOG_LINES = 120
 private val TIME_FORMAT: DateTimeFormatter =
   DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault())
 
-private fun formatLog(entry: PicunConnection.LogEntry): String {
+private fun formatLog(entry: PicunConnection.LogEntry, context: Context): String {
   val prefix = when (entry.direction) {
     LogDirection.TX -> "→"
     LogDirection.RX -> "←"
     LogDirection.INFO -> "•"
   }
-  val body = if (entry.direction == LogDirection.INFO) entry.note else entry.hex
+  val body = if (entry.direction == LogDirection.INFO) entry.note?.resolve(context).orEmpty() else entry.hex
   return "${TIME_FORMAT.format(Instant.ofEpochMilli(entry.at))}  $prefix $body"
 }

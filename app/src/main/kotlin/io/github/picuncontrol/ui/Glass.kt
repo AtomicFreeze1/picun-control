@@ -82,6 +82,15 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.res.stringResource
+import io.github.picuncontrol.R
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -203,15 +212,25 @@ fun Modifier.glassBar(
 ): Modifier = if (BackdropBlurSupported) {
   drawWithCache {
     val blur = obtainGraphicsLayer()
-    val radius = 26.dp.toPx()
-    blur.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+    val radius = 34.dp.toPx()
+    // Decal: pixels outside the recorded area are transparent instead of a stretched copy
+    // of the edge row. With Clamp, every line of text crossing the bar's bottom edge was
+    // smeared through the whole bar, which looked like flickering.
+    blur.renderEffect = BlurEffect(radius, radius, TileMode.Decal)
+    // Record more than the bar itself so the blur sees what is just below and beside it.
+    val margin = (radius * 2.5f).roundToInt()
+    val recordSize = IntSize(size.width.roundToInt() + margin * 2, size.height.roundToInt() + margin)
     val hairline = 0.5.dp.toPx()
     onDrawBehind {
       val p = visibility()
       if (p > 0.001f) {
         blur.alpha = p
-        blur.record { drawLayer(backdrop.layer) }
-        drawLayer(blur)
+        blur.record(recordSize) {
+          translate(left = margin.toFloat()) { drawLayer(backdrop.layer) }
+        }
+        clipRect {
+          translate(left = -margin.toFloat()) { drawLayer(blur) }
+        }
         drawRect(colors.glassBar.copy(alpha = colors.glassBar.alpha * p))
         drawRect(
           colors.separator.copy(alpha = colors.separator.alpha * p),
@@ -460,7 +479,7 @@ fun GlassSwitch(
     Box(
       Modifier
         .padding(2.dp)
-        .offset(x = offset)
+        .offset { IntOffset(offset.roundToPx(), 0) }
         .size(27.dp)
         .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
         .background(g.thumb, CircleShape),
@@ -499,7 +518,7 @@ fun GlassSegmented(
     if (selected != null) {
       Box(
         Modifier
-          .offset(x = thumbX)
+          .offset { IntOffset(thumbX.roundToPx(), 0) }
           .width(segment)
           .fillMaxHeight()
           .shadow(2.dp, RoundedCornerShape(9.dp), ambientColor = Color.Black.copy(0.12f), spotColor = Color.Black.copy(0.12f))
@@ -583,6 +602,7 @@ private fun GlassTrack(state: SliderState, accent: Color) {
   val g = Glass.colors
   val range = state.valueRange.endInclusive - state.valueRange.start
   val fraction = if (range <= 0f) 0f else ((state.value - state.valueRange.start) / range).coerceIn(0f, 1f)
+  val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   Canvas(
     Modifier
       .fillMaxWidth()
@@ -592,8 +612,15 @@ private fun GlassTrack(state: SliderState, accent: Color) {
     val r = CornerRadius(h / 2, h / 2)
     drawRoundRect(g.fillStrong, cornerRadius = r)
     val w = (size.width * fraction).coerceAtLeast(h)
+    // In RTL the slider fills from the right edge.
+    val x = if (rtl) size.width - w else 0f
     drawRoundRect(
-      Brush.horizontalGradient(listOf(accent.lighten(0.25f), accent), endX = w),
+      Brush.horizontalGradient(
+        if (rtl) listOf(accent, accent.lighten(0.25f)) else listOf(accent.lighten(0.25f), accent),
+        startX = x,
+        endX = x + w,
+      ),
+      topLeft = Offset(x, 0f),
       size = size.copy(width = w),
       cornerRadius = r,
     )
@@ -659,7 +686,8 @@ fun GlassButton(
       text,
       style = MaterialTheme.typography.labelLarge,
       color = content,
-      maxLines = 1,
+      textAlign = TextAlign.Center,
+      maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )
   }
@@ -766,8 +794,8 @@ fun QuickTile(
   val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "tile")
   val fill by animateColorAsState(if (on) accent else Color.Transparent, label = "tileFill")
   val state = when (checked) {
-    true -> "On"
-    false -> "Off"
+    true -> stringResource(R.string.toggle_on)
+    false -> stringResource(R.string.toggle_off)
     null -> "—"
   }
   Column(
@@ -805,7 +833,8 @@ fun QuickTile(
         title,
         style = MaterialTheme.typography.titleSmall,
         color = if (on) Color.White else g.textPrimary,
-        maxLines = 1,
+        maxLines = 2,
+        minLines = 2,
         overflow = TextOverflow.Ellipsis,
       )
       Text(
@@ -867,7 +896,9 @@ fun ModeOrb(
       style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
       color = if (selected) g.textPrimary else g.textSecondary,
       textAlign = TextAlign.Center,
-      maxLines = 1,
+      maxLines = 2,
+      minLines = 2,
+      overflow = TextOverflow.Ellipsis,
     )
   }
 }
@@ -884,10 +915,14 @@ fun BatteryRing(label: String, percent: Int?, modifier: Modifier = Modifier) {
     percent <= 20 -> g.orange
     else -> g.green
   }
+  val percentText = percent?.let { stringResource(R.string.percent_value, it) }
+  val description = stringResource(
+    R.string.battery_cd,
+    label,
+    percentText ?: stringResource(R.string.unknown_value),
+  )
   Column(
-    modifier.semantics(mergeDescendants = true) {
-      contentDescription = "$label battery " + (percent?.let { "$it percent" } ?: "unknown")
-    },
+    modifier.semantics(mergeDescendants = true) { contentDescription = description },
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
@@ -910,7 +945,7 @@ fun BatteryRing(label: String, percent: Int?, modifier: Modifier = Modifier) {
         }
       }
       Text(
-        percent?.let { "$it%" } ?: "—",
+        percentText ?: "—",
         style = MaterialTheme.typography.titleSmall,
         color = g.textPrimary,
       )
@@ -957,10 +992,11 @@ fun SignalBars(rssi: Int, modifier: Modifier = Modifier) {
     rssi >= -80 -> 2
     else -> 1
   }
+  val description = stringResource(R.string.signal_cd, rssi)
   Canvas(
     modifier
       .size(width = 18.dp, height = 14.dp)
-      .semantics { contentDescription = "Signal $rssi dBm" },
+      .semantics { contentDescription = description },
   ) {
     val gap = 2.dp.toPx()
     val w = (size.width - gap * 3) / 4

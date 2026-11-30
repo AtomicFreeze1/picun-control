@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
@@ -31,12 +32,13 @@ private enum class Screen { Scan, Device, Advanced }
 fun PicunRoot(vm: AppViewModel = viewModel()) {
   val state by vm.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
+  val context = LocalContext.current
 
   LaunchedEffect(vm) {
     vm.messages.collect { message ->
       // Newest message wins; stale ones would otherwise queue up for many seconds.
       snackbar.currentSnackbarData?.dismiss()
-      launch { snackbar.showSnackbar(message) }
+      launch { snackbar.showSnackbar(message.resolve(context)) }
     }
   }
 

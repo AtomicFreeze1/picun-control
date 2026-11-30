@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
+import io.github.picuncontrol.text.UiText
 import io.github.picuncontrol.ble.PicunConnection.ScanDevice
 import io.github.picuncontrol.data.EqPreset
 import io.github.picuncontrol.data.Prefs
@@ -66,8 +68,8 @@ data class AppUiState(
   val connection: PicunConnection.State = PicunConnection.State.Idle,
   val scanning: Boolean = false,
   val scanDevices: List<ScanDevice> = emptyList(),
-  /** Catalogue match per scanned address ("F8 · A"), resolved once per scan update. */
-  val scanLabels: Map<String, String> = emptyMap(),
+  /** Catalogue match per scanned address, resolved once per scan update. */
+  val scanModels: Map<String, PicunModel> = emptyMap(),
   val activeAddress: String? = null,
   val advertisedName: String = "",
   val advert: AdvertInfo? = null,
@@ -91,8 +93,10 @@ data class AppUiState(
   val demo: Boolean = false,
 ) {
   val isReady: Boolean get() = connection.isReady
-  val title: String
-    get() = values.deviceName ?: model?.displayName ?: advertisedName.ifBlank { "Picun device" }
+  /** Best known name, or null; the UI substitutes a localized placeholder. */
+  val titleOrNull: String?
+    get() = values.deviceName ?: model?.name?.ifBlank { null } ?: model?.bluetoothName?.ifBlank { null }
+      ?: advertisedName.ifBlank { null }
   val isFamilyB: Boolean get() = family == Family.B
 
   fun has(feature: Feature): Boolean = feature in features
@@ -119,8 +123,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   )
   val state: StateFlow<AppUiState> = _state.asStateFlow()
 
-  private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
-  val messages: SharedFlow<String> = _messages.asSharedFlow()
+  private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
+  val messages: SharedFlow<UiText> = _messages.asSharedFlow()
 
   private var receivedReply = false
   private var sessionStarted = false
@@ -140,7 +144,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           is PicunConnection.State.Ready -> onReady()
           is PicunConnection.State.Reconnecting -> {
             endSession()
-            _messages.tryEmit("Connection lost — reconnecting (${connectionState.attempt})…")
+            _messages.tryEmit(UiText.Res(R.string.msg_reconnecting, connectionState.attempt))
           }
           is PicunConnection.State.Failed -> {
             endSession()
@@ -156,10 +160,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     viewModelScope.launch {
       connection.devices.collect { devices ->
-        val labels = devices.mapNotNull { device ->
-          knownModel(device)?.let { device.address to "${it.name} · Family ${it.family.name}" }
-        }.toMap()
-        _state.update { it.copy(scanDevices = devices, scanLabels = labels) }
+        val models = devices.mapNotNull { device -> knownModel(device)?.let { device.address to it } }.toMap()
+        _state.update { it.copy(scanDevices = devices, scanModels = models) }
       }
     }
     viewModelScope.launch {
@@ -186,7 +188,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .bufferedReader().use { it.readText() }
           ModelRepository.parse(text)
         }.getOrElse {
-          _messages.tryEmit("Model database could not be loaded; continuing in unknown-model mode")
+          _messages.tryEmit(UiText.Res(R.string.msg_db_failed))
           ModelRepository.empty()
         }
       }
@@ -194,9 +196,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       _state.update { st ->
         st.copy(
           repositoryLoaded = true,
-          scanLabels = st.scanDevices.mapNotNull { device ->
-            knownModel(device)?.let { device.address to "${it.name} · Family ${it.family.name}" }
-          }.toMap(),
+          scanModels = st.scanDevices.mapNotNull { device -> knownModel(device)?.let { device.address to it } }.toMap(),
         )
       }
       // If a device was selected while the catalogue was loading, resolve it now.
@@ -213,7 +213,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun startScan() {
     runCatching { connection.startScan() }
-      .onFailure { _messages.tryEmit("Scan failed: ${it.message ?: "permission denied"}") }
+      .onFailure { _messages.tryEmit(UiText.Res(R.string.msg_scan_failed, it.message?.let(UiText::Raw) ?: UiText.Res(R.string.msg_permission_denied))) }
   }
 
   fun stopScan() = connection.stopScan()
@@ -266,7 +266,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     _state.update { it.copy(lastDevice = device.address to device.name) }
     runCatching { connection.connect(device.address) }
-      .onFailure { _messages.tryEmit("Could not connect: ${it.message ?: "permission denied"}") }
+      .onFailure { _messages.tryEmit(UiText.Res(R.string.msg_connect_failed, it.message?.let(UiText::Raw) ?: UiText.Res(R.string.msg_permission_denied))) }
   }
 
   fun connectLast() {
@@ -284,7 +284,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun reconnect() {
     if (_state.value.demo) {
-      _messages.tryEmit("Demo mode — no real device")
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
       return
     }
     val address = _state.value.activeAddress ?: return
@@ -292,7 +292,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sessionStarted = false
     _state.update { it.copy(probeFailed = false) }
     runCatching { connection.connect(address) }
-      .onFailure { _messages.tryEmit("Could not reconnect: ${it.message ?: "permission denied"}") }
+      .onFailure { _messages.tryEmit(UiText.Res(R.string.msg_reconnect_failed, it.message?.let(UiText::Raw) ?: UiText.Res(R.string.msg_permission_denied))) }
   }
 
   fun disconnect() {
@@ -348,7 +348,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun probeProtocol() {
     probeJob?.cancel()
     _state.update { it.copy(probeFailed = false) }
-    _messages.tryEmit("Detecting protocol…")
+    _messages.tryEmit(UiText.Res(R.string.status_detecting))
     connection.send(Commands.queryGameMode(Family.A))
     probeJob = viewModelScope.launch {
       delay(1_200)
@@ -357,7 +357,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         delay(1_400)
         if (_state.value.family == null) {
           _state.update { it.copy(probeFailed = true) }
-          _messages.tryEmit("Could not identify the protocol. You can retry detection.")
+          _messages.tryEmit(UiText.Res(R.string.msg_detect_failed))
         }
       }
     }
@@ -365,7 +365,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun retryDetection() {
     if (!_state.value.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return
     }
     probeProtocol()
@@ -421,11 +421,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun refresh() {
     if (_state.value.demo) {
-      _messages.tryEmit("Demo mode — no real device")
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
       return
     }
     if (!_state.value.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return
     }
     queryAll()
@@ -460,7 +460,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _state.update {
       it.copy(family = family, features = features, protocolDetected = true)
     }
-    _messages.tryEmit("Protocol: Family ${family.name}")
+    _messages.tryEmit(UiText.Res(R.string.msg_protocol_family, family.name))
   }
 
   private fun handleFamilyA(reply: Reply) {
@@ -573,20 +573,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun familyForWrite(): Family? {
     val st = _state.value
     if (st.demo) {
-      _messages.tryEmit("Demo mode — no real device")
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
       return null
     }
     if (!st.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return null
     }
     if (!st.controlsEnabled) {
-      _messages.tryEmit("Controls are locked for unknown models. Enable experimental controls below.")
+      _messages.tryEmit(UiText.Res(R.string.msg_controls_locked))
       return null
     }
     val family = st.family
     if (family == null) {
-      _messages.tryEmit("Protocol not detected yet")
+      _messages.tryEmit(UiText.Res(R.string.msg_protocol_pending))
       return null
     }
     return family
@@ -594,7 +594,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun sendCommand(cmd: ByteArray?, refresh: ByteArray? = null, refreshDelay: Long = 400) {
     if (cmd == null) {
-      _messages.tryEmit("This device does not support that control")
+      _messages.tryEmit(UiText.Res(R.string.msg_unsupported))
       return
     }
     // Settings and queries are idempotent, so identical packets still waiting are merged.
@@ -694,13 +694,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val address = _state.value.activeAddress ?: return
     val clean = name.trim()
     if (clean.isEmpty()) {
-      _messages.tryEmit("Preset name is empty")
+      _messages.tryEmit(UiText.Res(R.string.msg_preset_empty))
       return
     }
     val preset = EqPreset(clean.take(24), _state.value.eqDraft).normalized()
     prefs.saveCustomPreset(address, preset)
     _state.update { it.copy(customPresets = prefs.customPresets(address)) }
-    _messages.tryEmit("Saved preset \"${preset.name}\"")
+    _messages.tryEmit(UiText.Res(R.string.msg_preset_saved, preset.name))
   }
 
   fun deleteCustomPreset(name: String) {
@@ -831,15 +831,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val family = familyForWrite() ?: return
     val clean = name.trim()
     if (clean.length !in 1..15) {
-      _messages.tryEmit("Name must be 1–15 characters")
+      _messages.tryEmit(UiText.Res(R.string.msg_name_length))
       return
     }
     if (clean.any { it.code !in 0x20..0x7E }) {
-      _messages.tryEmit("Use plain ASCII characters for the Bluetooth name")
+      _messages.tryEmit(UiText.Res(R.string.msg_name_ascii))
       return
     }
     connection.send(Commands.rename(family, clean))
-    _messages.tryEmit("Rename sent")
+    _messages.tryEmit(UiText.Res(R.string.msg_rename_sent))
     viewModelScope.launch {
       delay(600)
       if (_state.value.isReady) connection.send(Commands.queryName(family), coalesce = true)
@@ -849,38 +849,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun factoryReset() {
     val family = familyForWrite() ?: return
     connection.send(Commands.factoryReset(family))
-    _messages.tryEmit("Factory reset command sent")
+    _messages.tryEmit(UiText.Res(R.string.msg_reset_sent))
   }
 
   fun clearPairing() {
     val family = familyForWrite() ?: return
     connection.send(Commands.clearPairing(family))
-    _messages.tryEmit("Pairing-clear command sent")
+    _messages.tryEmit(UiText.Res(R.string.msg_pairing_sent))
   }
 
   fun setAutoApplyGameMode(enabled: Boolean) {
     prefs.autoApplyGameMode = enabled
     _state.update { it.copy(autoApplyGameMode = enabled) }
     if (enabled) {
-      _messages.tryEmit("Low latency will be switched on after every connect")
+      _messages.tryEmit(UiText.Res(R.string.msg_auto_game))
     }
   }
 
   /** Read-only diagnostics: sends a query even for features the catalogue hides. */
   fun experimentalQuery(cmd: ByteArray?) {
     if (!_state.value.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return
     }
     if (cmd == null) {
-      _messages.tryEmit("This query has no Family B variant")
+      _messages.tryEmit(UiText.Res(R.string.msg_no_family_b))
       return
     }
     connection.send(cmd)
   }
 
   /** Lets the UI surface a transient confirmation (e.g. "Log copied"). */
-  fun showMessage(text: String) {
+  fun showMessage(text: UiText) {
     _messages.tryEmit(text)
   }
 
@@ -898,7 +898,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         features = Features.unknown(family),
       )
     }
-    _messages.tryEmit("Experimental controls enabled for this device")
+    _messages.tryEmit(UiText.Res(R.string.msg_experimental_on))
   }
 
   /**
@@ -964,7 +964,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           log = listOf(
             PicunConnection.LogEntry(PicunConnection.LogDirection.RX, "FCFA04740150014B2F"),
             PicunConnection.LogEntry(PicunConnection.LogDirection.TX, "FCFA00741D"),
-            PicunConnection.LogEntry(PicunConnection.LogDirection.INFO, "", "Ready"),
+            PicunConnection.LogEntry(PicunConnection.LogDirection.INFO, "", UiText.Res(R.string.ble_ready)),
           ),
           showAdvanced = false,
           demo = true,

@@ -29,7 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.BluetoothSearching
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.History
@@ -57,7 +57,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
+import io.github.picuncontrol.model.PicunModel
 import io.github.picuncontrol.ui.theme.Glass
 
 @Composable
@@ -141,14 +145,14 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
   GlassScreen(
     listState = listState,
     barAlwaysVisible = false,
-    bar = { visibility -> GlassTopBar(title = "Picun Control", titleAlpha = visibility) },
+    bar = { visibility -> GlassTopBar(title = stringResource(R.string.app_name), titleAlpha = visibility) },
   ) {
     item {
       Column(Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp)) {
-        Text("Picun Control", style = MaterialTheme.typography.headlineLarge, color = g.textPrimary)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = g.textPrimary)
         Spacer(Modifier.height(4.dp))
         Text(
-          "Direct Bluetooth control for your Picun earbuds.",
+          stringResource(R.string.scan_tagline),
           style = MaterialTheme.typography.bodyLarge,
           color = g.textSecondary,
         )
@@ -157,9 +161,9 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
 
     item {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PrivacyPill(Icons.Rounded.PersonOff, "No account", g.indigo)
-        PrivacyPill(Icons.Rounded.CloudOff, "Offline", g.teal)
-        PrivacyPill(Icons.Rounded.VisibilityOff, "No tracking", g.pink)
+        PrivacyPill(Icons.Rounded.PersonOff, stringResource(R.string.privacy_no_account), g.indigo)
+        PrivacyPill(Icons.Rounded.CloudOff, stringResource(R.string.privacy_offline), g.teal)
+        PrivacyPill(Icons.Rounded.VisibilityOff, stringResource(R.string.privacy_no_tracking), g.pink)
       }
     }
 
@@ -175,20 +179,20 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
     if (permissionDenied) {
       item {
         SectionCard(
-          title = "Bluetooth permission needed",
+          title = stringResource(R.string.perm_title),
           subtitle = if (Build.VERSION.SDK_INT >= 31) {
-            "Allow “Nearby devices” so the app can find and connect to your earbuds."
+            stringResource(R.string.perm_body_nearby)
           } else {
-            "Android 11 and older require location access for Bluetooth scans. The app never reads or stores your location."
+            stringResource(R.string.perm_body_location)
           },
           icon = Icons.Rounded.Shield,
           iconColor = g.orange,
           tint = g.orange.copy(alpha = 0.10f),
         ) {
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassButton("Allow", onClick = { permissionLauncher.launch(permissions) }, modifier = Modifier.weight(1f))
+            GlassButton(stringResource(R.string.action_allow), onClick = { permissionLauncher.launch(permissions) }, modifier = Modifier.weight(1f))
             GlassButton(
-              "App settings",
+              stringResource(R.string.action_app_settings),
               onClick = {
                 context.startActivity(
                   Intent(
@@ -208,14 +212,14 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
     if (bluetoothDenied) {
       item {
         SectionCard(
-          title = "Bluetooth is off",
-          subtitle = "Turn it on to look for your earbuds.",
+          title = stringResource(R.string.bt_off_title),
+          subtitle = stringResource(R.string.bt_off_body),
           icon = Icons.Rounded.BluetoothDisabled,
           iconColor = g.blue,
           tint = g.blue.copy(alpha = 0.08f),
         ) {
           GlassButton(
-            "Turn on Bluetooth",
+            stringResource(R.string.action_turn_on_bt),
             onClick = {
               runCatching { enableBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                 .onFailure { permissionLauncher.launch(permissions) }
@@ -235,7 +239,7 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
             IconBadge(Icons.Rounded.History, g.purple, size = 40.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-              Text("Last device", style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
+              Text(stringResource(R.string.last_device), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
               Text(
                 last.second.ifBlank { last.first },
                 style = MaterialTheme.typography.titleMedium,
@@ -245,20 +249,20 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
               )
               Text(last.first, style = MaterialTheme.typography.labelMedium, color = g.textTertiary)
             }
-            GlassButton("Connect", onClick = vm::connectLast, compact = true)
+            GlassButton(stringResource(R.string.action_connect), onClick = vm::connectLast, compact = true)
           }
         }
       }
     }
 
     if (state.scanDevices.isNotEmpty()) {
-      item { SectionHeader("Nearby devices") }
+      item { SectionHeader(stringResource(R.string.nearby_devices)) }
       item {
         GlassPanel(contentPadding = PaddingValues(vertical = 6.dp), verticalSpacing = 0.dp) {
           state.scanDevices.forEachIndexed { index, device ->
             DeviceRow(
               device = device,
-              modelLabel = state.scanLabels[device.address],
+              model = state.scanModels[device.address],
               onClick = { vm.selectDevice(device) },
             )
             if (index != state.scanDevices.lastIndex) {
@@ -276,19 +280,16 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
     } else if (!state.scanning && hasScanned) {
       item {
         GlassPanel {
-          Text("Nothing found yet", style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
-          InfoText(
-            "Make sure the earbuds are switched on, nearby and not connected to another phone." +
-              if (Build.VERSION.SDK_INT < 31) " On Android 11 and older, Location must also be switched on for scans." else "",
-          )
+          Text(stringResource(R.string.nothing_found_title), style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
+          InfoText(stringResource(R.string.nothing_found_body))
+          if (Build.VERSION.SDK_INT < 31) InfoText(stringResource(R.string.nothing_found_location))
         }
       }
     }
 
     item {
       InfoText(
-        "This app only talks to devices that expose the Picun control service or advertise as Picun. " +
-          "It bundles the public model catalogue, so it never needs the network.",
+        stringResource(R.string.scan_footer),
         modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
       )
     }
@@ -329,15 +330,15 @@ private fun ScanHero(scanning: Boolean, found: Int, onScan: () -> Unit, onStop: 
       Spacer(Modifier.width(16.dp))
       Column(Modifier.weight(1f)) {
         Text(
-          if (scanning) "Searching…" else "Find your earbuds",
+          if (scanning) stringResource(R.string.scan_searching) else stringResource(R.string.scan_find_title),
           style = MaterialTheme.typography.titleLarge,
           color = g.textPrimary,
         )
         Text(
           when {
-            scanning && found > 0 -> "$found found so far"
-            scanning -> "Keep the earbuds close and switched on."
-            else -> "Scans for Picun devices nearby."
+            scanning && found > 0 -> pluralStringResource(R.plurals.scan_found, found, found)
+            scanning -> stringResource(R.string.scan_keep_close)
+            else -> stringResource(R.string.scan_hint)
           },
           style = MaterialTheme.typography.bodySmall,
           color = g.textSecondary,
@@ -347,14 +348,14 @@ private fun ScanHero(scanning: Boolean, found: Int, onScan: () -> Unit, onStop: 
     run {
       if (scanning) {
         GlassButton(
-          "Stop scanning",
+          stringResource(R.string.action_stop_scan),
           onClick = onStop,
           style = GlassButtonStyle.Tinted,
           modifier = Modifier.fillMaxWidth(),
         )
       } else {
         GlassButton(
-          "Scan for earbuds",
+          stringResource(R.string.action_scan),
           onClick = onScan,
           icon = Icons.AutoMirrored.Rounded.BluetoothSearching,
           modifier = Modifier.fillMaxWidth(),
@@ -365,13 +366,13 @@ private fun ScanHero(scanning: Boolean, found: Int, onScan: () -> Unit, onStop: 
 }
 
 @Composable
-private fun DeviceRow(device: PicunConnection.ScanDevice, modelLabel: String?, onClick: () -> Unit) {
+private fun DeviceRow(device: PicunConnection.ScanDevice, model: PicunModel?, onClick: () -> Unit) {
   val g = Glass.colors
   val advert = device.advert
   val subtitle = when {
-    modelLabel != null -> modelLabel
-    advert != null -> "Family ${advert.family.name} · ${advert.productType}/${advert.productNumber}"
-    else -> "Picun-compatible device"
+    model != null -> stringResource(R.string.scan_model_family, model.name, model.family.name)
+    advert != null -> stringResource(R.string.device_family_product, advert.family.name, advert.productType, advert.productNumber)
+    else -> stringResource(R.string.device_compatible)
   }
   Row(
     Modifier
@@ -380,11 +381,11 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, modelLabel: String?, o
       .padding(horizontal = 16.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    IconBadge(Icons.Rounded.Earbuds, if (modelLabel != null) g.accent else g.teal, size = 40.dp)
+    IconBadge(Icons.Rounded.Earbuds, if (model != null) g.accent else g.teal, size = 40.dp)
     Spacer(Modifier.width(16.dp))
     Column(Modifier.weight(1f)) {
       Text(
-        device.name.trim().ifBlank { device.address },
+        device.name.trim().ifBlank { stringResource(R.string.default_device_name) },
         style = MaterialTheme.typography.bodyLarge,
         color = g.textPrimary,
         maxLines = 1,
@@ -401,6 +402,6 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, modelLabel: String?, o
     }
     SignalBars(device.rssi)
     Spacer(Modifier.width(8.dp))
-    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = g.textTertiary)
+    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = null, tint = g.textTertiary)
   }
 }

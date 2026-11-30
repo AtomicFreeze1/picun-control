@@ -30,7 +30,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
+import io.github.picuncontrol.text.asString
 import io.github.picuncontrol.protocol.Replies
 import io.github.picuncontrol.ui.theme.Glass
 
@@ -107,15 +110,15 @@ fun ChoiceRow(
 fun BatterySummary(battery: Replies.Battery?) {
   val g = Glass.colors
   if (battery == null || !battery.hasAny) {
-    Text("Battery not reported yet", style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
+    Text(stringResource(R.string.battery_not_reported), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
     return
   }
   Row(
     Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.SpaceEvenly,
   ) {
-    BatteryRing("Left", battery.left)
-    BatteryRing("Right", battery.right)
+    BatteryRing(stringResource(R.string.battery_left), battery.left)
+    BatteryRing(stringResource(R.string.battery_right), battery.right)
   }
 }
 
@@ -127,12 +130,12 @@ fun ConnectionBanner(
   if (connection is PicunConnection.State.Ready) return
   val g = Glass.colors
   val text = when (connection) {
-    is PicunConnection.State.Idle -> "Not connected"
-    is PicunConnection.State.Connecting -> "Connecting…"
-    is PicunConnection.State.Discovering -> "Setting up the control channel…"
-    is PicunConnection.State.Reconnecting -> "Connection lost. Reconnecting (attempt ${connection.attempt})…"
-    is PicunConnection.State.Disconnected -> connection.reason ?: "Disconnected"
-    is PicunConnection.State.Failed -> connection.message
+    is PicunConnection.State.Idle -> stringResource(R.string.conn_not_connected)
+    is PicunConnection.State.Connecting -> stringResource(R.string.conn_connecting)
+    is PicunConnection.State.Discovering -> stringResource(R.string.conn_setting_up)
+    is PicunConnection.State.Reconnecting -> stringResource(R.string.conn_reconnecting, connection.attempt)
+    is PicunConnection.State.Disconnected -> connection.reason?.asString() ?: stringResource(R.string.conn_disconnected)
+    is PicunConnection.State.Failed -> connection.message.asString()
     is PicunConnection.State.Ready -> ""
   }
   val busy = connection is PicunConnection.State.Connecting ||
@@ -159,7 +162,7 @@ fun ConnectionBanner(
       if (!busy) {
         Spacer(Modifier.width(8.dp))
         GlassButton(
-          "Reconnect",
+          stringResource(R.string.action_reconnect),
           onClick = onRetry,
           style = GlassButtonStyle.Filled,
           compact = true,
@@ -206,7 +209,7 @@ fun GlassAlert(
   onConfirm: () -> Unit,
   destructive: Boolean = false,
   confirmEnabled: Boolean = true,
-  dismissLabel: String? = "Cancel",
+  dismissLabel: String? = stringResource(R.string.action_cancel),
   body: @Composable () -> Unit,
 ) {
   val g = Glass.colors
@@ -260,3 +263,7 @@ fun IconLine(icon: ImageVector, text: String, color: Color = Glass.colors.textSe
     Text(text, style = MaterialTheme.typography.bodySmall, color = color)
   }
 }
+
+/** Device name for headings, with a localized placeholder when nothing is known yet. */
+@Composable
+fun AppUiState.displayTitle(): String = titleOrNull ?: stringResource(R.string.default_device_name)
