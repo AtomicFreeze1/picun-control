@@ -59,6 +59,18 @@ class ModelRepositoryTest {
 
   private val repository = ModelRepository.parse(json)
 
+  @Test fun overEarHeadphonesHaveOneBattery() {
+    assertTrue(repository.findByProduct("0001", "0003")!!.isOverEar)
+    assertFalse(repository.findByProduct("01", "01")!!.isOverEar)
+  }
+
+  @Test fun bundledCatalogueMarksF8MaxAsOverEar() {
+    val text = java.io.File("src/main/assets/models.json").readText()
+    val f8Max = ModelRepository.parse(text).findByProduct("0001", "0064")!!
+    assertEquals("picun F8Max", f8Max.name)
+    assertTrue(f8Max.isOverEar)
+  }
+
   @Test fun findsByProduct() {
     val model = repository.findByProduct("0001", "0003")
     assertNotNull(model)

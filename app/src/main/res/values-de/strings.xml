@@ -36,11 +36,15 @@
     <string name="action_turn_on_bt">Bluetooth einschalten</string>
     <string name="adaptive_result">Letztes adaptives Ergebnis: %1$d</string>
     <string name="adaptive_running">Wird angepasst …</string>
+    <string name="battery_android">Android meldet %1$s</string>
     <string name="battery_cd">Akku %1$s: %2$s</string>
     <string name="battery_left">Links</string>
     <string name="battery_not_reported">Akkustand noch nicht gemeldet</string>
     <string name="battery_right">Rechts</string>
+    <string name="battery_single">Akku</string>
+    <string name="battery_single_cd">Akku: %1$s</string>
     <string name="ble_bad_packet">Paket mit ungültiger Länge oder CRC verworfen</string>
+    <string name="ble_battery_service">Akkudienst</string>
     <string name="ble_cccd_missing">Benachrichtigungsdeskriptor fehlt</string>
     <string name="ble_connect_start_failed">Verbindung konnte nicht gestartet werden</string>
     <string name="ble_connecting_to">Verbindung mit %1$s wird hergestellt …</string>

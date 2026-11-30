@@ -36,11 +36,15 @@
     <string name="action_turn_on_bt">تشغيل البلوتوث</string>
     <string name="adaptive_result">آخر نتيجة للتكيّف: %1$d</string>
     <string name="adaptive_running">جارٍ التكيّف…</string>
+    <string name="battery_android">يُبلغ Android عن %1$s</string>
     <string name="battery_cd">بطارية السماعة %1$s: %2$s</string>
     <string name="battery_left">اليسرى</string>
     <string name="battery_not_reported">لم يصل مستوى البطارية بعد</string>
     <string name="battery_right">اليمنى</string>
+    <string name="battery_single">البطارية</string>
+    <string name="battery_single_cd">البطارية: %1$s</string>
     <string name="ble_bad_packet">تم تجاهل حزمة بطول أو CRC غير صالح</string>
+    <string name="ble_battery_service">خدمة البطارية</string>
     <string name="ble_cccd_missing">واصف الإشعارات مفقود</string>
     <string name="ble_connect_start_failed">تعذّر بدء الاتصال</string>
     <string name="ble_connecting_to">جارٍ الاتصال بـ %1$s…</string>

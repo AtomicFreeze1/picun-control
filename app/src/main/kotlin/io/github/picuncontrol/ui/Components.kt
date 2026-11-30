@@ -106,19 +106,43 @@ fun ChoiceRow(
   onSelect: (Int) -> Unit,
 ) = GlassSegmented(labels, selected, enabled, onSelect)
 
+/**
+ * Battery like vendor apps show it: one ring for over-ear headphones, left/right
+ * rings for earbuds. The earbuds' own reply comes first; the standard Battery
+ * Service and Android's own value fill in when the reply has nothing, and
+ * Android's value is shown underneath as a cross-check.
+ */
 @Composable
-fun BatterySummary(battery: Replies.Battery?) {
+fun BatterySummary(state: AppUiState) {
   val g = Glass.colors
-  if (battery == null || !battery.hasAny) {
-    Text(stringResource(R.string.battery_not_reported), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
-    return
-  }
-  Row(
-    Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceEvenly,
-  ) {
-    BatteryRing(stringResource(R.string.battery_left), battery.left)
-    BatteryRing(stringResource(R.string.battery_right), battery.right)
+  val battery = state.values.battery
+  val fallback = state.standardBattery ?: state.systemBattery
+  val singleLabel = stringResource(R.string.battery_single)
+  val single = state.model?.isOverEar == true || (battery?.hasAny != true && fallback != null)
+  Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    when {
+      single -> {
+        val level = battery?.left ?: battery?.right ?: fallback
+        if (level == null) {
+          Text(stringResource(R.string.battery_not_reported), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
+        } else {
+          BatteryRing(singleLabel, level, singleBattery = true)
+        }
+      }
+      battery != null && battery.hasAny -> Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+      ) {
+        BatteryRing(stringResource(R.string.battery_left), battery.left)
+        BatteryRing(stringResource(R.string.battery_right), battery.right)
+      }
+      else -> Text(stringResource(R.string.battery_not_reported), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
+    }
+    val system = state.systemBattery
+    if (system != null) {
+      Spacer(Modifier.size(8.dp))
+      InfoText(stringResource(R.string.battery_android, stringResource(R.string.percent_value, system)))
+    }
   }
 }
 

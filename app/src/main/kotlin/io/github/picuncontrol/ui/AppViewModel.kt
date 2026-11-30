@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
+import io.github.picuncontrol.ble.SystemBattery
 import io.github.picuncontrol.text.UiText
 import io.github.picuncontrol.ble.PicunConnection.ScanDevice
 import io.github.picuncontrol.data.EqLevels
@@ -67,6 +68,10 @@ data class DeviceValues(
 
 data class AppUiState(
   val connection: PicunConnection.State = PicunConnection.State.Idle,
+  /** Standard Bluetooth Battery Service level, if the device offers it. */
+  val standardBattery: Int? = null,
+  /** Level Android received over the classic audio link (system Bluetooth settings). */
+  val systemBattery: Int? = null,
   val scanning: Boolean = false,
   val scanDevices: List<ScanDevice> = emptyList(),
   /** Catalogue match per scanned address, resolved once per scan update. */
@@ -122,6 +127,8 @@ data class AppUiState(
 class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val prefs = Prefs(app)
   private val connection = PicunConnection(app)
+  private val systemBattery = SystemBattery(app)
+  private var batteryJob: Job? = null
   private var repository = ModelRepository.empty()
 
   private val _state = MutableStateFlow(
@@ -167,6 +174,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     viewModelScope.launch {
       connection.replies.collect { reply -> handleReply(reply) }
+    }
+    viewModelScope.launch {
+      connection.standardBattery.collect { level -> _state.update { it.copy(standardBattery = level) } }
+    }
+    viewModelScope.launch {
+      systemBattery.level.collect { level -> _state.update { it.copy(systemBattery = level) } }
     }
     viewModelScope.launch {
       connection.devices.collect { devices ->
@@ -271,6 +284,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       )
     }
     prefs.setLastDevice(device.address, device.name)
+    systemBattery.track(device.address, device.name.ifBlank { model?.bluetoothName })
     val advert = device.advert
     when {
       advert != null -> prefs.setLastProduct(advert.productType, advert.productNumber)
@@ -311,6 +325,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun disconnect() {
     probeJob?.cancel()
     adaptiveJob?.cancel()
+    batteryJob?.cancel()
+    systemBattery.stop()
     connection.disconnect()
     sessionStarted = false
     _state.update {
@@ -347,6 +363,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     receivedReply = false
     probeJob?.cancel()
     adaptiveJob?.cancel()
+    batteryJob?.cancel()
     _state.update { it.copy(adaptiveDetecting = false, values = it.values.copy(beeping = false)) }
   }
 
@@ -391,6 +408,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (sessionStarted) return
     sessionStarted = true
     queryAll()
+    startBatteryPolling()
     if (prefs.autoApplyGameMode && _state.value.has(Feature.GAME_MODE)) {
       viewModelScope.launch {
         delay(800)
@@ -435,6 +453,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     queries.forEach { connection.send(it, coalesce = true) }
   }
 
+  /**
+   * Keeps the battery current, like vendor apps do: the earbuds' own reply,
+   * the standard Battery Service and Android's value are refreshed every minute.
+   */
+  private fun startBatteryPolling() {
+    batteryJob?.cancel()
+    batteryJob = viewModelScope.launch {
+      while (true) {
+        delay(BATTERY_POLL_MS)
+        val st = _state.value
+        val family = st.family ?: continue
+        if (!st.isReady || st.demo) continue
+        if (st.has(Feature.BATTERY)) connection.send(Commands.queryBattery(family), coalesce = true)
+        connection.requestStandardBattery()
+        systemBattery.refresh()
+      }
+    }
+  }
+
   fun refresh() {
     if (_state.value.demo) {
       _messages.tryEmit(UiText.Res(R.string.msg_demo))
@@ -445,6 +482,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       return
     }
     queryAll()
+    connection.requestStandardBattery()
+    systemBattery.refresh()
   }
 
   // ------------------------------------------------------------- replies
@@ -512,7 +551,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       "72" -> Replies.playState(reply)?.let { playing -> update { it.copy(playState = playing) } }
       "71" -> Replies.name(reply)?.let { name ->
         val address = _state.value.activeAddress
-        if (address != null) prefs.setLastDevice(address, name)
+        if (address != null) {
+          prefs.setLastDevice(address, name)
+          systemBattery.track(address, name)
+        }
         _state.update {
           it.copy(
             values = it.values.copy(deviceName = name),
@@ -1047,12 +1089,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   override fun onCleared() {
+    systemBattery.stop()
     connection.close()
     super.onCleared()
   }
 
   private companion object {
     const val MAX_LOG_LINES = 300
+    const val BATTERY_POLL_MS = 60_000L
   }
 }
 

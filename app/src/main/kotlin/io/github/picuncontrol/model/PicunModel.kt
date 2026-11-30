@@ -39,6 +39,9 @@ data class PicunModel(
   /** For these models `byte1` of the EQ reply is a preset index, not a gain. */
   val isDevicePresetModel: Boolean get() = deviceNo in DEVICE_PRESET_MODELS
 
+  /** Over-ear headphones have one battery, not a left and a right earbud. */
+  val isOverEar: Boolean get() = category.contains("over-ear", ignoreCase = true)
+
   val displayName: String get() = name.ifBlank { bluetoothName.ifBlank { "Picun device" } }
 
   companion object {

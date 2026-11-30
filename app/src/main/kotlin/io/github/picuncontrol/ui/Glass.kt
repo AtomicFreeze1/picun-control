@@ -905,7 +905,12 @@ fun ModeOrb(
 
 /** Ring gauge for one earbud's battery. */
 @Composable
-fun BatteryRing(label: String, percent: Int?, modifier: Modifier = Modifier) {
+fun BatteryRing(
+  label: String,
+  percent: Int?,
+  modifier: Modifier = Modifier,
+  singleBattery: Boolean = false,
+) {
   val g = Glass.colors
   val target = (percent ?: 0).coerceIn(0, 100) / 100f
   val progress by animateFloatAsState(target, animationSpec = tween(900), label = "battery")
@@ -916,11 +921,12 @@ fun BatteryRing(label: String, percent: Int?, modifier: Modifier = Modifier) {
     else -> g.green
   }
   val percentText = percent?.let { stringResource(R.string.percent_value, it) }
-  val description = stringResource(
-    R.string.battery_cd,
-    label,
-    percentText ?: stringResource(R.string.unknown_value),
-  )
+  val valueText = percentText ?: stringResource(R.string.unknown_value)
+  val description = if (singleBattery) {
+    stringResource(R.string.battery_single_cd, valueText)
+  } else {
+    stringResource(R.string.battery_cd, label, valueText)
+  }
   Column(
     modifier.semantics(mergeDescendants = true) { contentDescription = description },
     horizontalAlignment = Alignment.CenterHorizontally,

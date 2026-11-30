@@ -91,7 +91,12 @@ class PicunConnection(private val context: Context) {
   private val _log = MutableSharedFlow<LogEntry>(extraBufferCapacity = 128)
   val log: SharedFlow<LogEntry> = _log.asSharedFlow()
 
+  /** Level from the standard Battery Service, when the device offers one (null otherwise). */
+  private val _standardBattery = MutableStateFlow<Int?>(null)
+  val standardBattery: StateFlow<Int?> = _standardBattery.asStateFlow()
+
   private var gatt: BluetoothGatt? = null
+  private var batteryChar: BluetoothGattCharacteristic? = null
   private var writeChar: BluetoothGattCharacteristic? = null
   private var notifyChar: BluetoothGattCharacteristic? = null
   private var notificationsRequested = false
@@ -258,6 +263,8 @@ class PicunConnection(private val context: Context) {
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
     _state.value = State.Connecting
     emitInfo(UiText.Res(R.string.ble_connecting_to, address))
     val device: BluetoothDevice = runCatching { adapter?.getRemoteDevice(address) }.getOrNull()
@@ -294,6 +301,8 @@ class PicunConnection(private val context: Context) {
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
     _state.value = State.Idle
     emitInfo(UiText.Res(R.string.conn_disconnected))
   }
@@ -384,6 +393,8 @@ class PicunConnection(private val context: Context) {
         }
         writeChar = write
         notifyChar = notify
+        batteryChar = g.getService(Protocol.BATTERY_SERVICE)?.getCharacteristic(Protocol.BATTERY_LEVEL)
+          ?.takeIf { it.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0 }
         // Family B rename packets can exceed the default 20-byte ATT payload.
         val mtuRequested = runCatching { g.requestMtu(DESIRED_MTU) }.getOrDefault(false)
         if (!mtuRequested) {
@@ -412,6 +423,7 @@ class PicunConnection(private val context: Context) {
         if (status == BluetoothGatt.GATT_SUCCESS) {
           _state.value = State.Ready
           emitInfo(UiText.Res(R.string.ble_ready))
+          requestStandardBattery()
         } else {
           fail(UiText.Res(R.string.ble_subscribe_failed_status, status))
         }
@@ -441,6 +453,22 @@ class PicunConnection(private val context: Context) {
     }
 
     @Deprecated("Pre-Android 13 callback")
+    override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+      if (Build.VERSION.SDK_INT >= 33) return
+      @Suppress("DEPRECATION")
+      onBatteryRead(g, characteristic, characteristic.value, status)
+    }
+
+    override fun onCharacteristicRead(
+      g: BluetoothGatt,
+      characteristic: BluetoothGattCharacteristic,
+      value: ByteArray,
+      status: Int,
+    ) {
+      onBatteryRead(g, characteristic, value, status)
+    }
+
+    @Deprecated("Pre-Android 13 callback")
     override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
       if (Build.VERSION.SDK_INT >= 33) return
       @Suppress("DEPRECATION")
@@ -454,6 +482,37 @@ class PicunConnection(private val context: Context) {
     ) {
       onNotification(g, value)
     }
+  }
+
+  private fun onBatteryRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray?, status: Int) {
+    val raw = value?.copyOf()
+    main.post {
+      if (g !== gatt || characteristic.uuid != Protocol.BATTERY_LEVEL) return@post
+      if (status == BluetoothGatt.GATT_SUCCESS) {
+        val level = Protocol.parseBatteryLevel(raw)
+        if (raw != null) _log.tryEmit(LogEntry(LogDirection.RX, raw.toHex(), UiText.Res(R.string.ble_battery_service)))
+        if (level != null) _standardBattery.value = level
+      }
+      if (currentOp === READ_BATTERY) {
+        currentOp = null
+        currentAttempt = 0
+        writing = false
+        lastWriteAt = SystemClock.elapsedRealtime()
+        pump()
+      }
+    }
+  }
+
+  /** Queues a read of the standard Battery Level characteristic, if the device has one. */
+  fun requestStandardBattery() {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      main.post { requestStandardBattery() }
+      return
+    }
+    if (_state.value !is State.Ready || batteryChar == null) return
+    if (currentOp === READ_BATTERY || ops.any { it === READ_BATTERY }) return
+    ops.addLast(READ_BATTERY)
+    pump()
   }
 
   private fun onNotification(g: BluetoothGatt, value: ByteArray?) {
@@ -476,6 +535,8 @@ class PicunConnection(private val context: Context) {
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
     ops.clear()
     currentOp = null
     currentNoResponse = false
@@ -507,6 +568,8 @@ class PicunConnection(private val context: Context) {
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
     ops.clear()
     currentOp = null
     currentNoResponse = false
@@ -556,7 +619,7 @@ class PicunConnection(private val context: Context) {
       emitInfo(UiText.Res(R.string.ble_not_connected_cmd))
       return
     }
-    if (coalesce && ops.any { it.contentEquals(bytes) }) return
+    if (coalesce && ops.any { it !== READ_BATTERY && it.contentEquals(bytes) }) return
     if (ops.size >= MAX_QUEUED_OPS) {
       emitInfo(UiText.Res(R.string.ble_queue_full))
       ops.removeFirst()
@@ -585,6 +648,26 @@ class PicunConnection(private val context: Context) {
     writing = true
     lastWriteAt = now
     val token = ++writeToken
+    if (op === READ_BATTERY) {
+      val battery = batteryChar
+      val ok = battery != null && runCatching { g.readCharacteristic(battery) }.getOrDefault(false)
+      if (!ok) {
+        // Optional source: never retry, just move on.
+        currentOp = null
+        writing = false
+        pump()
+        return
+      }
+      main.postDelayed({
+        if (writing && token == writeToken) {
+          currentOp = null
+          writing = false
+          lastWriteAt = SystemClock.elapsedRealtime()
+          pump()
+        }
+      }, WRITE_TIMEOUT_MS)
+      return
+    }
     _log.tryEmit(LogEntry(LogDirection.TX, op.toHex()))
     val type = if (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
       BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
@@ -632,6 +715,8 @@ class PicunConnection(private val context: Context) {
   }
 
   private companion object {
+    /** Queue marker for "read the standard battery level"; compared by identity, never sent. */
+    val READ_BATTERY = ByteArray(0)
     const val SCAN_MILLIS = 15_000L
     const val CONNECT_TIMEOUT_MS = 15_000L
     const val DESIRED_MTU = 64

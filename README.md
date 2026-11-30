@@ -18,7 +18,9 @@ crash reporting. The model catalogue is bundled in the APK.
 - **Noise control** — off, ANC and transparency, with family-A strength levels and adaptive ANC.
 - **10-band equalizer** — 31 Hz…16 kHz, −6…+6 dB, built-in and locally saved presets, overall
   level and bass sliders (bass linked to the overall level or independent).
-- **Battery** — left/right percentages when the earbuds report them.
+- **Battery** — one ring for over-ear headphones, left/right for earbuds; refreshed every minute.
+  Sources: the earbuds' own reply, the standard Bluetooth Battery Service (if offered) and the level
+  Android receives over the audio link, shown as a cross-check.
 - **Volume**, play/pause/next/previous, spatial audio, prompt language.
 - **Find my earbuds**, mic mode, volume limit, leak-proof sound mode.
 - **Model-specific extras** — RGB light, heating, head tracking, touch controls, wear detection,
@@ -99,6 +101,11 @@ The protocol was reverse-engineered from the official app's JavaScript bundle. T
 reverse-engineering notes are kept outside the published repository.
 
 ### Protocol verification status
+
+**F8Max (0001/0064), user report 2026-11-30:** connection, Family A detection and the battery
+reply work; the reply carries the single headphone battery in the "left" slot (shown as 30 %).
+Whether that percentage matches the official app is still UNVERIFIED, so the app now also shows
+the level Android itself receives from the headset as a cross-check.
 
 Only two things are confirmed by ear on real ANC-05Max hardware: the BLE service/characteristics
 and the game-mode toggle (`FC FA 01 78 01 D8` / `FC FA 01 78 00 86`). Everything else is

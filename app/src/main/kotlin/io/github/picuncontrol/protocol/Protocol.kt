@@ -18,6 +18,14 @@ object Protocol {
   val WRITE: UUID = UUID.fromString("0000ECD2-22ED-CCDB-79C7-71482B33C801")
   val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
+  /** Standard Bluetooth SIG Battery Service / Battery Level (0x180F / 0x2A19), if a device offers it. */
+  val BATTERY_SERVICE: UUID = UUID.fromString("0000180F-0000-1000-8000-00805f9b34fb")
+  val BATTERY_LEVEL: UUID = UUID.fromString("00002A19-0000-1000-8000-00805f9b34fb")
+
+  /** Battery Level characteristic value: one byte, 0–100 %. Anything else is invalid. */
+  fun parseBatteryLevel(value: ByteArray?): Int? =
+    value?.takeIf { it.isNotEmpty() }?.let { it[0].toInt() and 0xFF }?.takeIf { it in 0..100 }
+
   enum class Family { A, B }
 
   /** A decoded, CRC-validated notification from the earbuds. */

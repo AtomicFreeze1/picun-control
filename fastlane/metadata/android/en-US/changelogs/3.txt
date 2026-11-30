@@ -7,3 +7,4 @@
 - Fixed flickering of the frosted top bar when text scrolls beneath it
 - Equalizer: overall level and bass sliders, with a switch to link the bass to the overall level
 - The EQ curve is kept when the equalizer is switched off
+- Battery: one ring for over-ear headphones (e.g. F8Max) instead of an empty right side; refreshed every minute, with Android's own reading as a cross-check

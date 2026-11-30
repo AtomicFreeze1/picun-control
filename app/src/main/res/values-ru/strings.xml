@@ -36,11 +36,15 @@
     <string name="action_turn_on_bt">Включить Bluetooth</string>
     <string name="adaptive_result">Последний результат адаптации: %1$d</string>
     <string name="adaptive_running">Адаптация…</string>
+    <string name="battery_android">Android сообщает: %1$s</string>
     <string name="battery_cd">Заряд (%1$s): %2$s</string>
     <string name="battery_left">Левый</string>
     <string name="battery_not_reported">Уровень заряда ещё не получен</string>
     <string name="battery_right">Правый</string>
+    <string name="battery_single">Аккумулятор</string>
+    <string name="battery_single_cd">Аккумулятор: %1$s</string>
     <string name="ble_bad_packet">Отброшен пакет с неверной длиной или CRC</string>
+    <string name="ble_battery_service">Служба батареи</string>
     <string name="ble_cccd_missing">Отсутствует дескриптор уведомлений</string>
     <string name="ble_connect_start_failed">Не удалось начать подключение</string>
     <string name="ble_connecting_to">Подключение к %1$s…</string>

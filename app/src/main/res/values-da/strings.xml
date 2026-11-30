@@ -36,11 +36,15 @@
     <string name="action_turn_on_bt">Slå Bluetooth til</string>
     <string name="adaptive_result">Seneste adaptive resultat: %1$d</string>
     <string name="adaptive_running">Tilpasser …</string>
+    <string name="battery_android">Android rapporterer %1$s</string>
     <string name="battery_cd">Batteri %1$s: %2$s</string>
     <string name="battery_left">Venstre</string>
     <string name="battery_not_reported">Batteriniveau er endnu ikke rapporteret</string>
     <string name="battery_right">Højre</string>
+    <string name="battery_single">Batteri</string>
+    <string name="battery_single_cd">Batteri: %1$s</string>
     <string name="ble_bad_packet">En pakke med ugyldig længde eller CRC blev kasseret</string>
+    <string name="ble_battery_service">Batteritjeneste</string>
     <string name="ble_cccd_missing">Notifikationsdeskriptoren mangler</string>
     <string name="ble_connect_start_failed">Forbindelsen kunne ikke startes</string>
     <string name="ble_connecting_to">Forbinder til %1$s …</string>

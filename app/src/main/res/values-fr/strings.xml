@@ -36,11 +36,15 @@
     <string name="action_turn_on_bt">Activer le Bluetooth</string>
     <string name="adaptive_result">Dernier résultat adaptatif : %1$d</string>
     <string name="adaptive_running">Adaptation…</string>
+    <string name="battery_android">Android indique %1$s</string>
     <string name="battery_cd">Batterie %1$s : %2$s</string>
     <string name="battery_left">Gauche</string>
     <string name="battery_not_reported">Niveau de batterie pas encore transmis</string>
     <string name="battery_right">Droite</string>
+    <string name="battery_single">Batterie</string>
+    <string name="battery_single_cd">Batterie : %1$s</string>
     <string name="ble_bad_packet">Paquet rejeté : longueur ou CRC invalide</string>
+    <string name="ble_battery_service">Service de batterie</string>
     <string name="ble_cccd_missing">Descripteur de notification manquant</string>
     <string name="ble_connect_start_failed">Impossible de lancer la connexion</string>
     <string name="ble_connecting_to">Connexion à %1$s…</string>

@@ -344,7 +344,7 @@ private fun HeroCard(state: AppUiState, vm: AppViewModel) {
       if (state.demo) StatusPill(stringResource(R.string.pill_demo), g.purple)
     }
 
-    BatterySummary(state.values.battery)
+    BatterySummary(state)
 
     if (state.isReady && state.family == null) {
       GlassButton(
