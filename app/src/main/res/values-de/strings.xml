@@ -47,7 +47,7 @@
     <string name="ambient_notification">Deine Umgebung wird im Kopfhörer abgespielt.</string>
     <string name="ambient_permission">„Umgebung verstärken“ braucht Zugriff auf das Mikrofon. Erlaube ihn in der Abfrage oder in den App-Einstellungen.</string>
     <string name="ambient_speech">Stimmen hervorheben</string>
-    <string name="ambient_speech_desc">Betont Sprache und dämpft Hintergrundrauschen.</string>
+    <string name="ambient_speech_desc">Betont Sprache und dämpft tiefes Brummen.</string>
     <string name="ambient_subtitle">Spielt deine Umgebung über das Mikrofon dieses Tablets oder Smartphones im Kopfhörer ab – lauter und klarer, z. B. für Gespräche. Leichte Verzögerung.</string>
     <string name="ambient_title">Umgebung verstärken</string>
     <string name="ambient_unavailable">Das Mikrofon konnte nicht gestartet werden. Schließe andere Apps, die es nutzen, und versuche es erneut.</string>
@@ -326,6 +326,7 @@
     <string name="touch_subtitle">Touch-Gesten an den Kopfhörern.</string>
     <string name="touch_title">Touch-Bedienung</string>
     <string name="transparency_level">Transparenzstufe</string>
+    <string name="transparency_single_level">Dieses Modell hat nur eine Transparenzstufe; sie ist fest im Kopfhörer eingestellt.</string>
     <string name="unknown_body_enabled">Für dieses Gerät sind experimentelle Steuerungen aktiviert. Die App verwendet die üblichen Steuerbefehle; manche davon bewirken bei diesem Modell möglicherweise nichts oder etwas anderes.</string>
     <string name="unknown_body_locked">Dieses Modell ist nicht im mitgelieferten Katalog. Deshalb bleibt die App im Nur-Lesen-Modus, bis du zustimmst. Abfragen sind unbedenklich und zeigen, was die Kopfhörer melden.</string>
     <string name="unknown_hint">Öffne die Diagnose, um jede Antwort zu sehen und beim Erfassen dieses Modells zu helfen.</string>

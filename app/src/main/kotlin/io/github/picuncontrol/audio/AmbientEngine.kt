@@ -9,7 +9,6 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
-import android.media.audiofx.NoiseSuppressor
 import android.os.Process
 
 /**
@@ -17,6 +16,8 @@ import android.os.Process
  *
  * Runs on its own high-priority thread. Nothing is recorded to storage or sent anywhere.
  * Plays through USAGE_MEDIA so Android keeps the high-quality A2DP link (no call mode).
+ * Latency: both buffers are kept at their minimum and no platform effect is attached to the
+ * microphone (effects block the fast capture path); what remains is mostly Bluetooth buffering.
  */
 class AmbientEngine(private val context: Context, private val settings: () -> AmbientSettings) {
   @Volatile private var running = false
@@ -39,7 +40,7 @@ class AmbientEngine(private val context: Context, private val settings: () -> Am
     if (minIn <= 0 || minOut <= 0) return false
 
     val record = runCatching {
-      AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minIn * 2)
+      AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minIn)
     }.getOrNull() ?: return false
     if (record.state != AudioRecord.STATE_INITIALIZED) {
       record.release()
@@ -76,12 +77,6 @@ class AmbientEngine(private val context: Context, private val settings: () -> Am
       return false
     }
 
-    val suppressor = if (NoiseSuppressor.isAvailable()) {
-      runCatching { NoiseSuppressor.create(record.audioSessionId)?.apply { enabled = true } }.getOrNull()
-    } else {
-      null
-    }
-
     running = true
     thread = Thread({
       Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
@@ -95,7 +90,6 @@ class AmbientEngine(private val context: Context, private val settings: () -> Am
           val n = record.read(shorts, 0, FRAMES)
           if (n <= 0) continue
           val current = settings()
-          suppressor?.enabled = current.speech
           for (i in 0 until n) floats[i] = shorts[i] / 32768f
           chain.process(floats, n, current)
           for (i in 0 until n) shorts[i] = (floats[i] * 32767f).toInt().coerceIn(-32768, 32767).toShort()
@@ -107,7 +101,6 @@ class AmbientEngine(private val context: Context, private val settings: () -> Am
         running = false
         runCatching { record.stop() }
         runCatching { track.stop() }
-        suppressor?.release()
         record.release()
         track.release()
       }

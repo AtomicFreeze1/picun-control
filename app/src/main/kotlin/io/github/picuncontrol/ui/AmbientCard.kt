@@ -44,12 +44,17 @@ fun AmbientCard(vm: AppViewModel) {
   val problem by Ambient.problem.collectAsStateWithLifecycle()
   var permissionDenied by rememberSaveable { mutableStateOf(false) }
 
+  fun startAmbient() {
+    Ambient.start(context)
+    vm.preferLowLatencyForAmbient()
+  }
+
   val permissions = ambientPermissions()
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
     // Notifications are optional; the microphone is required.
     if (result[Manifest.permission.RECORD_AUDIO] == true) {
       permissionDenied = false
-      Ambient.start(context)
+      startAmbient()
     } else {
       permissionDenied = true
     }
@@ -60,7 +65,7 @@ fun AmbientCard(vm: AppViewModel) {
       PackageManager.PERMISSION_GRANTED
     if (micGranted) {
       permissionDenied = false
-      Ambient.start(context)
+      startAmbient()
     } else {
       launcher.launch(permissions)
     }

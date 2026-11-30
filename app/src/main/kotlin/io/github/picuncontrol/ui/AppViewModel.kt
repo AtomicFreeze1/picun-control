@@ -109,6 +109,11 @@ data class AppUiState(
    * a level (some models answer 0), and labelled as "last sent" in the UI.
    */
   val sentTransparencyLevel: Int? = null,
+  /**
+   * True once the device stored transparency level 0 after we sent a real level: the model has
+   * a single, fixed transparency level (hardware-confirmed on the Picun F8 Max), so no selector.
+   */
+  val transparencyLevelFixed: Boolean = false,
   /** ANC level last sent; same purpose as [sentTransparencyLevel]. */
   val sentAncLevel: Int? = null,
   /** Head tracking state we asked for and are waiting to see confirmed. */
@@ -301,6 +306,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showAdvanced = false,
         showSettings = false,
         sentTransparencyLevel = null,
+        transparencyLevelFixed = false,
         sentAncLevel = null,
         requestedHeadTracking = null,
         headTrackingNotApplied = false,
@@ -373,6 +379,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showAdvanced = false,
         showSettings = false,
         sentTransparencyLevel = null,
+        transparencyLevelFixed = false,
         sentAncLevel = null,
         requestedHeadTracking = null,
         headTrackingNotApplied = false,
@@ -667,7 +674,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun applyNoise(noise: Replies.Noise?) {
     if (noise == null) return
-    update { it.copy(noise = noise) }
+    _state.update { st ->
+      val fixed = st.transparencyLevelFixed || (
+        noise.mode == NoiseMode.TRANSPARENCY && noise.level == 0 && (st.sentTransparencyLevel ?: 0) > 0
+      )
+      st.copy(values = st.values.copy(noise = noise), transparencyLevelFixed = fixed)
+    }
   }
 
   private fun applyEq(reply: Reply) {
@@ -745,6 +757,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setGameMode(on: Boolean) {
     val family = familyForWrite() ?: return
     sendCommand(Commands.setGameMode(family, on), Commands.queryGameMode(family))
+  }
+
+  /**
+   * Ambient boost runs through Bluetooth audio, whose buffering is the main source of delay.
+   * Switching the headphones to their low-latency (game) mode shortens it where supported.
+   */
+  fun preferLowLatencyForAmbient() {
+    val st = _state.value
+    if (st.demo || !st.has(Feature.GAME_MODE) || st.values.gameMode == true) return
+    if (st.family == null) return
+    setGameMode(true)
   }
 
   fun setNoiseMode(mode: NoiseMode) {
@@ -1215,6 +1238,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           showAdvanced = false,
         showSettings = false,
         sentTransparencyLevel = null,
+        transparencyLevelFixed = false,
         sentAncLevel = null,
         requestedHeadTracking = null,
         headTrackingNotApplied = false,

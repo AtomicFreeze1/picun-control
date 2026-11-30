@@ -47,7 +47,7 @@
     <string name="ambient_notification">Dine omgivelser afspilles i høretelefonerne.</string>
     <string name="ambient_permission">»Forstærk omgivelser« kræver adgang til mikrofonen. Tillad det i dialogen eller i appindstillingerne.</string>
     <string name="ambient_speech">Fremhæv stemmer</string>
-    <string name="ambient_speech_desc">Fremhæver tale og dæmper baggrundsstøj.</string>
+    <string name="ambient_speech_desc">Fremhæver tale og dæmper dyb brummen.</string>
     <string name="ambient_subtitle">Afspiller dine omgivelser i høretelefonerne via denne tablets eller telefons mikrofon – højere og tydeligere, f.eks. til samtaler. Let forsinkelse.</string>
     <string name="ambient_title">Forstærk omgivelser</string>
     <string name="ambient_unavailable">Mikrofonen kunne ikke startes. Luk andre apps, der bruger den, og prøv igen.</string>
@@ -326,6 +326,7 @@
     <string name="touch_subtitle">Touchbevægelser på høretelefonerne.</string>
     <string name="touch_title">Touchbetjening</string>
     <string name="transparency_level">Gennemlytningsniveau</string>
+    <string name="transparency_single_level">Denne model har kun ét gennemsigtighedsniveau, som er fast indstillet i høretelefonerne.</string>
     <string name="unknown_body_enabled">Eksperimentel styring er slået til for denne enhed. Appen bruger de almindelige kommandoer; nogle af dem gør måske intet eller virker anderledes på denne model.</string>
     <string name="unknown_body_locked">Denne model findes ikke i det medfølgende katalog, så appen er skrivebeskyttet, indtil du vælger andet. Forespørgsler er sikre og viser, hvad høretelefonerne rapporterer.</string>
     <string name="unknown_hint">Åbn Diagnosticering for at se alle svar og hjælpe med at kortlægge denne model.</string>

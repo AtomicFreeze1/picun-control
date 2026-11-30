@@ -47,7 +47,7 @@
     <string name="ambient_notification">Votre environnement est diffusé dans le casque.</string>
     <string name="ambient_permission">« Amplifier l’environnement » a besoin d’accéder au micro. Autorisez-le dans la demande ou dans les réglages de l’app.</string>
     <string name="ambient_speech">Mettre les voix en avant</string>
-    <string name="ambient_speech_desc">Fait ressortir la parole et atténue le bruit de fond.</string>
+    <string name="ambient_speech_desc">Fait ressortir la parole et atténue les grondements graves.</string>
     <string name="ambient_subtitle">Diffuse votre environnement dans le casque grâce au micro de cette tablette ou de ce téléphone — plus fort et plus net, par exemple pour les conversations. Léger décalage.</string>
     <string name="ambient_title">Amplifier l’environnement</string>
     <string name="ambient_unavailable">Impossible de démarrer le micro. Fermez les autres apps qui l’utilisent et réessayez.</string>
@@ -326,6 +326,7 @@
     <string name="touch_subtitle">Gestes tactiles sur les écouteurs.</string>
     <string name="touch_title">Commandes tactiles</string>
     <string name="transparency_level">Niveau de transparence</string>
+    <string name="transparency_single_level">Ce modèle n’a qu’un seul niveau de transparence, défini dans le casque lui-même.</string>
     <string name="unknown_body_enabled">Les commandes expérimentales sont activées pour cet appareil. L’app utilise le jeu de commandes courant ; certaines commandes peuvent rester sans effet ou se comporter différemment sur ce modèle.</string>
     <string name="unknown_body_locked">Ce modèle ne figure pas dans le catalogue intégré : l’app reste en lecture seule tant que vous ne l’autorisez pas. Les requêtes sont sans risque et affichent ce que transmettent les écouteurs.</string>
     <string name="unknown_hint">Ouvrez le diagnostic pour voir chaque réponse et aider à documenter ce modèle.</string>

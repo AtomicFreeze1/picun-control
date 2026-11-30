@@ -48,7 +48,7 @@
     <string name="ambient_notification">Your surroundings are played through the headphones.</string>
     <string name="ambient_permission">Ambient boost needs microphone access. Allow it in the prompt or in the app settings.</string>
     <string name="ambient_speech">Emphasise voices</string>
-    <string name="ambient_speech_desc">Brings out speech and reduces background noise.</string>
+    <string name="ambient_speech_desc">Brings out speech and reduces low rumble.</string>
     <string name="ambient_subtitle">Plays your surroundings through the headphones using this tablet’s or phone’s microphone – louder and clearer, e.g. for conversations. Slight delay.</string>
     <string name="ambient_title">Ambient boost</string>
     <string name="ambient_unavailable">The microphone could not be started. Close other apps that use it and try again.</string>
@@ -329,6 +329,7 @@
     <string name="touch_subtitle">Touch gestures on the headphones.</string>
     <string name="touch_title">Touch controls</string>
     <string name="transparency_level">Transparency level</string>
+    <string name="transparency_single_level">This model has a single transparency level, set in the headphones themselves.</string>
     <string name="unknown_body_enabled">Experimental controls are enabled for this device. The app is using the common control set; some commands may do nothing or behave differently on this model.</string>
     <string name="unknown_body_locked">This model is not in the bundled catalogue, so the app stays read-only until you opt in. Queries are safe and show what the headphones report.</string>
     <string name="unknown_hint">Open Diagnostics to see every reply and help map this model.</string>

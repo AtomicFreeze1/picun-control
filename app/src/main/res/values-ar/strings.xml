@@ -47,7 +47,7 @@
     <string name="ambient_notification">تُشغَّل الأصوات من حولك في السماعة.</string>
     <string name="ambient_permission">يحتاج تضخيم الأصوات المحيطة إلى إذن الميكروفون. اسمح به في الطلب أو في إعدادات التطبيق.</string>
     <string name="ambient_speech">إبراز الأصوات البشرية</string>
-    <string name="ambient_speech_desc">يُبرز الكلام ويخفّف ضوضاء الخلفية.</string>
+    <string name="ambient_speech_desc">يُبرز الكلام ويخفّف الطنين المنخفض.</string>
     <string name="ambient_subtitle">يشغّل الأصوات من حولك في السماعة عبر ميكروفون هذا الجهاز اللوحي أو الهاتف — بصوت أعلى وأوضح، مثلًا أثناء المحادثات. مع تأخير بسيط.</string>
     <string name="ambient_title">تضخيم الأصوات المحيطة</string>
     <string name="ambient_unavailable">تعذّر تشغيل الميكروفون. أغلق التطبيقات الأخرى التي تستخدمه وحاول مرة أخرى.</string>
@@ -326,6 +326,7 @@
     <string name="touch_subtitle">إيماءات اللمس على السماعات.</string>
     <string name="touch_title">عناصر التحكم باللمس</string>
     <string name="transparency_level">مستوى الشفافية</string>
+    <string name="transparency_single_level">لهذا الطراز مستوى شفافية واحد فقط، وهو مضبوط في السماعة نفسها.</string>
     <string name="unknown_body_enabled">عناصر التحكم التجريبية مفعّلة لهذا الجهاز. يستخدم التطبيق مجموعة الأوامر الشائعة، وقد لا يكون لبعضها أي تأثير أو قد تعمل بشكل مختلف على هذا الطراز.</string>
     <string name="unknown_body_locked">هذا الطراز غير موجود في الكتالوج المضمّن، لذا يبقى التطبيق في وضع القراءة فقط حتى توافق على غير ذلك. الاستعلامات آمنة وتعرض ما تُبلغ عنه السماعات.</string>
     <string name="unknown_hint">افتح التشخيص لرؤية كل رد والمساعدة في توثيق هذا الطراز.</string>

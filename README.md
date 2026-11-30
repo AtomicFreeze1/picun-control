@@ -144,8 +144,11 @@ reverse-engineering notes are kept outside the published repository.
 reply work; the reply carries the single headphone battery in the "left" slot (shown as 30 %).
 The percentage matches the level Android receives from the headset (both 30 %).
 Head tracking (0x7D) reports on once spatial audio is enabled, and recentering (0x7E 01) is
-acknowledged by the device with a 0x7E reply. The F8 Max answers transparency/ANC level queries
-with level 0, so the app shows the last level it sent there. The find sound (0x6F) plays audibly on the
+acknowledged by the device with a 0x7E reply. ANC levels 1–16 (`0x76 01 00 LL`) are stored and
+reported back, and the level is audible (more hiss at 16 than at 1). Transparency stores level 0
+whatever level is sent, and low/high sound the same: the F8 Max has one fixed transparency level,
+so the app hides the selector once the device answers like that. Its catalogue entry sets `defer_switch`
+(latency switch), so the app now offers game mode (0x78) there too — UNVERIFIED on the F8 Max. The find sound (0x6F) plays audibly on the
 F8 Max (confirmed by ear).
 
 Only two things are confirmed by ear on real ANC-05Max hardware: the BLE service/characteristics
