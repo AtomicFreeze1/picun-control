@@ -271,7 +271,7 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
   // Prefer the reported ANC level; if the device answers 0, keep the level last sent so the
   // slider does not jump back to "low" after every change.
   val ancReported = noise?.level?.takeIf { noise.mode == NoiseMode.ANC && it in 1..16 }
-  val level = ancReported ?: state.sentAncLevel ?: 14
+  val level = ancReported ?: state.sentAncLevel ?: 16
   var levelSlider by remember(level) { mutableFloatStateOf(nearestAncIndex(level).toFloat()) }
 
   SectionCard(

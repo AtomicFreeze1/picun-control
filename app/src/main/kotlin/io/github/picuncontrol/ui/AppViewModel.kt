@@ -751,12 +751,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       NoiseMode.OFF -> 0
       NoiseMode.ANC ->
         (if (current?.mode == NoiseMode.ANC) current.level.takeIf { it in 1..16 } else null)
-          ?: _state.value.sentAncLevel ?: 14
+          ?: _state.value.sentAncLevel ?: STRONGEST_ANC_LEVEL
       NoiseMode.TRANSPARENCY ->
         if (current?.mode == NoiseMode.TRANSPARENCY) {
-          current.level.takeIf { it in listOf(2, 8, 14) } ?: 8
+          current.level.takeIf { it in listOf(2, 8, 14) } ?: STRONGEST_TRANSPARENCY_LEVEL
         } else {
-          8
+          STRONGEST_TRANSPARENCY_LEVEL
         }
     }
     val scene = if (family == Family.A && mode == NoiseMode.ANC) (current?.scene ?: 0) else 0
@@ -1233,6 +1233,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     const val MAX_LOG_LINES = 300
     const val BATTERY_POLL_MS = 60_000L
     const val SPATIAL_STEP_MS = 350L
+
+    /**
+     * Defaults when a mode is switched on without a previous choice: the strongest
+     * levels the official app itself sends (ANC slider maximum 16, transparency "high" 14).
+     */
+    const val STRONGEST_ANC_LEVEL = 16
+    const val STRONGEST_TRANSPARENCY_LEVEL = 14
     const val BEEP_HINT_MS = 15_000L
   }
 }
