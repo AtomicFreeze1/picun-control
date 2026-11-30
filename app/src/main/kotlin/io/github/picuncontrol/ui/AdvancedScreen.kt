@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,8 @@ import io.github.picuncontrol.text.UiText
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.ble.PicunConnection.LogDirection
 import io.github.picuncontrol.protocol.Commands
+import io.github.picuncontrol.protocol.Protocol
+import androidx.compose.ui.text.style.TextDirection
 import io.github.picuncontrol.protocol.Protocol.Family
 import io.github.picuncontrol.ui.theme.Glass
 import java.time.Instant
@@ -104,10 +107,10 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
           GlassIconButton(
             Icons.Rounded.ContentCopy,
             contentDescription = stringResource(R.string.cd_copy_log),
-            enabled = state.log.isNotEmpty(),
+            enabled = state.log.isNotEmpty() || state.analysis.services.isNotEmpty(),
             onClick = {
               clipboard?.setPrimaryClip(
-                ClipData.newPlainText("Picun Control log", state.log.joinToString("\n") { formatLog(it, context) }),
+                ClipData.newPlainText("Picun Control log", buildClipText(state, context)),
               )
               // Android 13+ shows its own clipboard confirmation.
               if (Build.VERSION.SDK_INT < 33) vm.showMessage(UiText.Res(R.string.log_copied))
@@ -172,6 +175,8 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
         }
       }
     }
+
+    item(key = "analysis") { AnalysisCard(state, vm) }
 
     if (isF8Max) {
       item(key = "f8light") {
@@ -279,4 +284,81 @@ private fun formatLog(entry: PicunConnection.LogEntry, context: Context): String
   }
   val body = if (entry.direction == LogDirection.INFO) entry.note?.resolve(context).orEmpty() else entry.hex
   return "${TIME_FORMAT.format(Instant.ofEpochMilli(entry.at))}  $prefix $body"
+}
+
+@Composable
+private fun AnalysisCard(state: AppUiState, vm: AppViewModel) {
+  val g = Glass.colors
+  val analysis = state.analysis
+  SectionCard(
+    title = stringResource(R.string.analysis_title),
+    subtitle = stringResource(R.string.analysis_subtitle),
+    icon = Icons.Rounded.Memory,
+    iconColor = g.indigo,
+  ) {
+    val fields = listOf(
+      Protocol.MANUFACTURER_NAME to R.string.analysis_manufacturer,
+      Protocol.MODEL_NUMBER to R.string.analysis_model,
+      Protocol.FIRMWARE_REVISION to R.string.analysis_firmware,
+      Protocol.HARDWARE_REVISION to R.string.analysis_hardware,
+      Protocol.SOFTWARE_REVISION to R.string.analysis_software,
+    )
+    val known = fields.filter { analysis.info[it.first] != null }
+    if (known.isNotEmpty()) {
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        known.forEach { (uuid, label) ->
+          Row(Modifier.fillMaxWidth()) {
+            Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary, modifier = Modifier.weight(1f))
+            Text(
+              analysis.info[uuid].orEmpty(),
+              style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+              color = g.textPrimary,
+            )
+          }
+        }
+      }
+    } else if (analysis.services.isNotEmpty() && !analysis.running) {
+      InfoText(stringResource(R.string.analysis_no_info))
+    }
+    if (analysis.services.isNotEmpty()) {
+      Text(
+        stringResource(R.string.analysis_services, analysis.services.size),
+        style = MaterialTheme.typography.titleSmall,
+        color = g.textPrimary,
+      )
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        analysis.services.forEach { line ->
+          Text(
+            line,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            color = g.textSecondary,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+          )
+        }
+      }
+    }
+    GlassButton(
+      if (analysis.running) stringResource(R.string.analysis_running) else stringResource(R.string.action_analyze),
+      onClick = vm::analyzeDevice,
+      enabled = state.isReady && !analysis.running,
+      style = GlassButtonStyle.Tinted,
+      accent = g.indigo,
+      modifier = Modifier.fillMaxWidth(),
+    )
+    InfoText(stringResource(R.string.analysis_safe))
+  }
+}
+
+/** Copied text: device analysis (if any) first, then the raw log. */
+private fun buildClipText(state: AppUiState, context: Context): String = buildString {
+  val analysis = state.analysis
+  if (analysis.info.isNotEmpty() || analysis.services.isNotEmpty()) {
+    appendLine("# Device analysis")
+    analysis.info.forEach { (uuid, text) -> appendLine("${Protocol.shortUuid(uuid)}: $text") }
+    analysis.services.forEach { appendLine(it) }
+    appendLine()
+  }
+  append(state.log.joinToString("\n") { formatLog(it, context) })
 }

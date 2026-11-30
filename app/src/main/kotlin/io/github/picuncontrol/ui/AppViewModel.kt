@@ -72,6 +72,8 @@ data class AppUiState(
   val standardBattery: Int? = null,
   /** Level Android received over the classic audio link (system Bluetooth settings). */
   val systemBattery: Int? = null,
+  /** Read-only GATT/Device Information snapshot for the diagnostics page. */
+  val analysis: PicunConnection.DeviceAnalysis = PicunConnection.DeviceAnalysis(),
   val scanning: Boolean = false,
   val scanDevices: List<ScanDevice> = emptyList(),
   /** Catalogue match per scanned address, resolved once per scan update. */
@@ -181,6 +183,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     viewModelScope.launch {
       systemBattery.level.collect { level -> _state.update { it.copy(systemBattery = level) } }
+    }
+    viewModelScope.launch {
+      connection.analysis.collect { analysis -> _state.update { it.copy(analysis = analysis) } }
     }
     viewModelScope.launch {
       connection.devices.collect { devices ->
@@ -993,6 +998,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (enabled) {
       _messages.tryEmit(UiText.Res(R.string.msg_auto_game))
     }
+  }
+
+  /** Read-only device analysis (services + Device Information). Writes nothing. */
+  fun analyzeDevice() {
+    if (_state.value.demo) {
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
+      return
+    }
+    if (!_state.value.isReady) {
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
+      return
+    }
+    connection.analyzeDevice()
   }
 
   /** Read-only diagnostics: sends a query even for features the catalogue hides. */

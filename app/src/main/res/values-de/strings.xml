@@ -6,6 +6,7 @@
     <string name="about_tagline">Inoffizielle Offline-App zur Steuerung von Picun-Kopfhörern.</string>
     <string name="action_adaptive">Adaptives ANC starten</string>
     <string name="action_allow">Zulassen</string>
+    <string name="action_analyze">Gerät analysieren</string>
     <string name="action_app_settings">App-Einstellungen</string>
     <string name="action_apply">Übernehmen</string>
     <string name="action_cancel">Abbrechen</string>
@@ -39,6 +40,17 @@
     <string name="action_turn_on_bt">Bluetooth einschalten</string>
     <string name="adaptive_result">Letztes adaptives Ergebnis: %1$d</string>
     <string name="adaptive_running">Wird angepasst …</string>
+    <string name="analysis_firmware">Firmware</string>
+    <string name="analysis_hardware">Hardware</string>
+    <string name="analysis_manufacturer">Hersteller</string>
+    <string name="analysis_model">Modellnummer</string>
+    <string name="analysis_no_info">Das Gerät bietet den Standarddienst für Geräteinformationen nicht an.</string>
+    <string name="analysis_running">Analyse läuft …</string>
+    <string name="analysis_safe">Hier wird nur gelesen. Das ist der erste Schritt, um den Chip und eine mögliche Update-Schnittstelle zu erkennen; schick diese Seite oder das kopierte Protokoll.</string>
+    <string name="analysis_services">Bluetooth-Dienste (%1$d)</string>
+    <string name="analysis_software">Software</string>
+    <string name="analysis_subtitle">Nur lesend: Bluetooth-Dienste und Geräteinformationen, die der Kopfhörer meldet. Es wird nichts auf das Gerät geschrieben.</string>
+    <string name="analysis_title">Geräte-Analyse</string>
     <string name="battery_android">Android meldet %1$s</string>
     <string name="battery_cd">Akku %1$s: %2$s</string>
     <string name="battery_left">Links</string>
@@ -46,6 +58,7 @@
     <string name="battery_right">Rechts</string>
     <string name="battery_single">Akku</string>
     <string name="battery_single_cd">Akku: %1$s</string>
+    <string name="ble_analysis_started">Geräte-Analyse gestartet (nur lesend)</string>
     <string name="ble_bad_packet">Paket mit ungültiger Länge oder CRC verworfen</string>
     <string name="ble_battery_service">Akkudienst</string>
     <string name="ble_cccd_missing">Benachrichtigungsdeskriptor fehlt</string>

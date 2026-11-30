@@ -10,3 +10,4 @@
 - Battery: one ring for over-ear headphones (e.g. F8Max) instead of an empty right side; refreshed every minute, with Android's own reading as a cross-check
 - New Settings page (⋯ menu): device info, controls, app language, saved data (presets, last device, delete all), reset and info
 - Cleaner main page: device name shown once, sound controls first, no duplicate rename/disconnect entries
+- Diagnostics: read-only device analysis (Bluetooth services, manufacturer, model, firmware version)

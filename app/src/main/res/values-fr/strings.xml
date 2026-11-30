@@ -6,6 +6,7 @@
     <string name="about_tagline">App non officielle et hors ligne pour contrôler les écouteurs Picun.</string>
     <string name="action_adaptive">Lancer la réduction de bruit adaptative</string>
     <string name="action_allow">Autoriser</string>
+    <string name="action_analyze">Analyser l’appareil</string>
     <string name="action_app_settings">Paramètres de l’app</string>
     <string name="action_apply">Appliquer</string>
     <string name="action_cancel">Annuler</string>
@@ -39,6 +40,17 @@
     <string name="action_turn_on_bt">Activer le Bluetooth</string>
     <string name="adaptive_result">Dernier résultat adaptatif : %1$d</string>
     <string name="adaptive_running">Adaptation…</string>
+    <string name="analysis_firmware">Micrologiciel</string>
+    <string name="analysis_hardware">Matériel</string>
+    <string name="analysis_manufacturer">Fabricant</string>
+    <string name="analysis_model">Numéro de modèle</string>
+    <string name="analysis_no_info">L’appareil ne propose pas le service standard d’informations sur l’appareil.</string>
+    <string name="analysis_running">Analyse en cours…</string>
+    <string name="analysis_safe">Cette fonction lit uniquement. C’est la première étape pour identifier la puce et une éventuelle interface de mise à jour ; envoyez cette page ou le journal copié.</string>
+    <string name="analysis_services">Services Bluetooth (%1$d)</string>
+    <string name="analysis_software">Logiciel</string>
+    <string name="analysis_subtitle">Lecture seule : services Bluetooth et informations transmises par le casque. Rien n’est écrit sur l’appareil.</string>
+    <string name="analysis_title">Analyse de l’appareil</string>
     <string name="battery_android">Android indique %1$s</string>
     <string name="battery_cd">Batterie %1$s : %2$s</string>
     <string name="battery_left">Gauche</string>
@@ -46,6 +58,7 @@
     <string name="battery_right">Droite</string>
     <string name="battery_single">Batterie</string>
     <string name="battery_single_cd">Batterie : %1$s</string>
+    <string name="ble_analysis_started">Analyse de l’appareil lancée (lecture seule)</string>
     <string name="ble_bad_packet">Paquet rejeté : longueur ou CRC invalide</string>
     <string name="ble_battery_service">Service de batterie</string>
     <string name="ble_cccd_missing">Descripteur de notification manquant</string>

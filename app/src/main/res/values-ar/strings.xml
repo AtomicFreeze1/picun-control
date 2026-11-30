@@ -6,6 +6,7 @@
     <string name="about_tagline">تطبيق غير رسمي يعمل دون اتصال للتحكم في سماعات Picun.</string>
     <string name="action_adaptive">تشغيل إلغاء الضوضاء التكيّفي</string>
     <string name="action_allow">سماح</string>
+    <string name="action_analyze">تحليل الجهاز</string>
     <string name="action_app_settings">إعدادات التطبيق</string>
     <string name="action_apply">تطبيق</string>
     <string name="action_cancel">إلغاء</string>
@@ -39,6 +40,17 @@
     <string name="action_turn_on_bt">تشغيل البلوتوث</string>
     <string name="adaptive_result">آخر نتيجة للتكيّف: %1$d</string>
     <string name="adaptive_running">جارٍ التكيّف…</string>
+    <string name="analysis_firmware">البرامج الثابتة</string>
+    <string name="analysis_hardware">إصدار العتاد</string>
+    <string name="analysis_manufacturer">الشركة المصنّعة</string>
+    <string name="analysis_model">رقم الطراز</string>
+    <string name="analysis_no_info">لا يوفّر الجهاز خدمة معلومات الجهاز القياسية.</string>
+    <string name="analysis_running">جارٍ التحليل…</string>
+    <string name="analysis_safe">تتم هنا القراءة فقط. هذه هي الخطوة الأولى لتحديد الشريحة وأي واجهة تحديث محتملة؛ أرسل هذه الصفحة أو السجل المنسوخ.</string>
+    <string name="analysis_services">خدمات البلوتوث (%1$d)</string>
+    <string name="analysis_software">إصدار البرنامج</string>
+    <string name="analysis_subtitle">للقراءة فقط: خدمات البلوتوث ومعلومات الجهاز التي تُبلغ عنها السماعة. لا يُكتب أي شيء على الجهاز.</string>
+    <string name="analysis_title">تحليل الجهاز</string>
     <string name="battery_android">يُبلغ Android عن %1$s</string>
     <string name="battery_cd">بطارية السماعة %1$s: %2$s</string>
     <string name="battery_left">اليسرى</string>
@@ -46,6 +58,7 @@
     <string name="battery_right">اليمنى</string>
     <string name="battery_single">البطارية</string>
     <string name="battery_single_cd">البطارية: %1$s</string>
+    <string name="ble_analysis_started">بدأ تحليل الجهاز (للقراءة فقط)</string>
     <string name="ble_bad_packet">تم تجاهل حزمة بطول أو CRC غير صالح</string>
     <string name="ble_battery_service">خدمة البطارية</string>
     <string name="ble_cccd_missing">واصف الإشعارات مفقود</string>

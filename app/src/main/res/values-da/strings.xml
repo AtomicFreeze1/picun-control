@@ -6,6 +6,7 @@
     <string name="about_tagline">Uofficiel offline-app til styring af Picun-høretelefoner.</string>
     <string name="action_adaptive">Start adaptiv ANC</string>
     <string name="action_allow">Tillad</string>
+    <string name="action_analyze">Analysér enheden</string>
     <string name="action_app_settings">Appindstillinger</string>
     <string name="action_apply">Anvend</string>
     <string name="action_cancel">Annuller</string>
@@ -39,6 +40,17 @@
     <string name="action_turn_on_bt">Slå Bluetooth til</string>
     <string name="adaptive_result">Seneste adaptive resultat: %1$d</string>
     <string name="adaptive_running">Tilpasser …</string>
+    <string name="analysis_firmware">Firmware</string>
+    <string name="analysis_hardware">Hardware</string>
+    <string name="analysis_manufacturer">Producent</string>
+    <string name="analysis_model">Modelnummer</string>
+    <string name="analysis_no_info">Enheden tilbyder ikke standardtjenesten for enhedsoplysninger.</string>
+    <string name="analysis_running">Analyserer …</string>
+    <string name="analysis_safe">Her læses der kun. Det er første skridt til at identificere chippen og en eventuel opdateringsgrænseflade; send denne side eller den kopierede log.</string>
+    <string name="analysis_services">Bluetooth-tjenester (%1$d)</string>
+    <string name="analysis_software">Software</string>
+    <string name="analysis_subtitle">Kun læsning: Bluetooth-tjenester og enhedsoplysninger, som høretelefonerne rapporterer. Der skrives intet til enheden.</string>
+    <string name="analysis_title">Enhedsanalyse</string>
     <string name="battery_android">Android rapporterer %1$s</string>
     <string name="battery_cd">Batteri %1$s: %2$s</string>
     <string name="battery_left">Venstre</string>
@@ -46,6 +58,7 @@
     <string name="battery_right">Højre</string>
     <string name="battery_single">Batteri</string>
     <string name="battery_single_cd">Batteri: %1$s</string>
+    <string name="ble_analysis_started">Enhedsanalyse startet (kun læsning)</string>
     <string name="ble_bad_packet">En pakke med ugyldig længde eller CRC blev kasseret</string>
     <string name="ble_battery_service">Batteritjeneste</string>
     <string name="ble_cccd_missing">Notifikationsdeskriptoren mangler</string>

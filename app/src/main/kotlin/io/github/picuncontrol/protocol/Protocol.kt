@@ -22,6 +22,30 @@ object Protocol {
   val BATTERY_SERVICE: UUID = UUID.fromString("0000180F-0000-1000-8000-00805f9b34fb")
   val BATTERY_LEVEL: UUID = UUID.fromString("00002A19-0000-1000-8000-00805f9b34fb")
 
+  /** Standard Device Information Service (0x180A) and the read-only fields we show. */
+  val DEVICE_INFO_SERVICE: UUID = UUID.fromString("0000180A-0000-1000-8000-00805f9b34fb")
+  val MANUFACTURER_NAME: UUID = UUID.fromString("00002A29-0000-1000-8000-00805f9b34fb")
+  val MODEL_NUMBER: UUID = UUID.fromString("00002A24-0000-1000-8000-00805f9b34fb")
+  val FIRMWARE_REVISION: UUID = UUID.fromString("00002A26-0000-1000-8000-00805f9b34fb")
+  val HARDWARE_REVISION: UUID = UUID.fromString("00002A27-0000-1000-8000-00805f9b34fb")
+  val SOFTWARE_REVISION: UUID = UUID.fromString("00002A28-0000-1000-8000-00805f9b34fb")
+
+  /** Device Information strings are UTF-8, sometimes NUL-padded. Blank values become null. */
+  fun parseInfoString(value: ByteArray?): String? =
+    value?.toString(Charsets.UTF_8)?.trim('\u0000', ' ', '\n', '\r')?.takeIf { it.isNotEmpty() }
+
+  private const val SIG_BASE_SUFFIX = "-0000-1000-8000-00805f9b34fb"
+
+  /** "0000180a-0000-1000-8000-00805f9b34fb" -> "180A"; vendor UUIDs stay complete (upper case). */
+  fun shortUuid(uuid: UUID): String {
+    val text = uuid.toString()
+    return if (text.startsWith("0000") && text.endsWith(SIG_BASE_SUFFIX)) {
+      text.substring(4, 8).uppercase()
+    } else {
+      text.uppercase()
+    }
+  }
+
   /** Battery Level characteristic value: one byte, 0–100 %. Anything else is invalid. */
   fun parseBatteryLevel(value: ByteArray?): Int? =
     value?.takeIf { it.isNotEmpty() }?.let { it[0].toInt() and 0xFF }?.takeIf { it in 0..100 }

@@ -6,6 +6,7 @@
     <string name="about_tagline">Неофициальное офлайн-приложение для управления наушниками Picun.</string>
     <string name="action_adaptive">Запустить адаптивное шумоподавление</string>
     <string name="action_allow">Разрешить</string>
+    <string name="action_analyze">Проанализировать устройство</string>
     <string name="action_app_settings">Настройки приложения</string>
     <string name="action_apply">Применить</string>
     <string name="action_cancel">Отмена</string>
@@ -39,6 +40,17 @@
     <string name="action_turn_on_bt">Включить Bluetooth</string>
     <string name="adaptive_result">Последний результат адаптации: %1$d</string>
     <string name="adaptive_running">Адаптация…</string>
+    <string name="analysis_firmware">Прошивка</string>
+    <string name="analysis_hardware">Аппаратная версия</string>
+    <string name="analysis_manufacturer">Производитель</string>
+    <string name="analysis_model">Номер модели</string>
+    <string name="analysis_no_info">Устройство не поддерживает стандартную службу сведений об устройстве.</string>
+    <string name="analysis_running">Анализ…</string>
+    <string name="analysis_safe">Здесь выполняется только чтение. Это первый шаг, чтобы определить чип и возможный интерфейс обновления; отправьте эту страницу или скопированный журнал.</string>
+    <string name="analysis_services">Службы Bluetooth (%1$d)</string>
+    <string name="analysis_software">Программная версия</string>
+    <string name="analysis_subtitle">Только чтение: службы Bluetooth и сведения об устройстве, которые сообщают наушники. На устройство ничего не записывается.</string>
+    <string name="analysis_title">Анализ устройства</string>
     <string name="battery_android">Android сообщает: %1$s</string>
     <string name="battery_cd">Заряд (%1$s): %2$s</string>
     <string name="battery_left">Левый</string>
@@ -46,6 +58,7 @@
     <string name="battery_right">Правый</string>
     <string name="battery_single">Аккумулятор</string>
     <string name="battery_single_cd">Аккумулятор: %1$s</string>
+    <string name="ble_analysis_started">Анализ устройства начат (только чтение)</string>
     <string name="ble_bad_packet">Отброшен пакет с неверной длиной или CRC</string>
     <string name="ble_battery_service">Служба батареи</string>
     <string name="ble_cccd_missing">Отсутствует дескриптор уведомлений</string>

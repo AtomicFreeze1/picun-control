@@ -7,6 +7,7 @@
     <string name="about_tagline">Unofficial, offline control app for Picun headphones.</string>
     <string name="action_adaptive">Run adaptive ANC</string>
     <string name="action_allow">Allow</string>
+    <string name="action_analyze">Analyse device</string>
     <string name="action_app_settings">App settings</string>
     <string name="action_apply">Apply</string>
     <string name="action_cancel">Cancel</string>
@@ -40,6 +41,17 @@
     <string name="action_turn_on_bt">Turn on Bluetooth</string>
     <string name="adaptive_result">Last adaptive result: %1$d</string>
     <string name="adaptive_running">Adapting…</string>
+    <string name="analysis_firmware">Firmware</string>
+    <string name="analysis_hardware">Hardware</string>
+    <string name="analysis_manufacturer">Manufacturer</string>
+    <string name="analysis_model">Model number</string>
+    <string name="analysis_no_info">The device does not offer the standard device information service.</string>
+    <string name="analysis_running">Analysing…</string>
+    <string name="analysis_safe">This only reads. It is the first step for identifying the chip and any update interface; send this page or the copied log to help.</string>
+    <string name="analysis_services">Bluetooth services (%1$d)</string>
+    <string name="analysis_software">Software</string>
+    <string name="analysis_subtitle">Read-only: Bluetooth services and device information reported by the headphones. Nothing is written to the device.</string>
+    <string name="analysis_title">Device analysis</string>
     <string name="battery_android">Android reports %1$s</string>
     <string name="battery_cd">%1$s battery: %2$s</string>
     <string name="battery_left">Left</string>
@@ -47,6 +59,7 @@
     <string name="battery_right">Right</string>
     <string name="battery_single">Battery</string>
     <string name="battery_single_cd">Battery: %1$s</string>
+    <string name="ble_analysis_started">Device analysis started (read-only)</string>
     <string name="ble_bad_packet">Dropped a packet with an invalid length or CRC</string>
     <string name="ble_battery_service">Battery Service</string>
     <string name="ble_cccd_missing">Notification descriptor is missing</string>

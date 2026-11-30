@@ -105,6 +105,19 @@ class ProtocolTest {
     assertEquals("010C02", Protocol.parse(Protocol.an03(0x01, 0x0C, 0x02, 1))!!.command)
   }
 
+  @Test fun deviceInformationStrings() {
+    assertEquals("JL7016", Protocol.parseInfoString("JL7016\u0000\u0000".toByteArray()))
+    assertEquals("V1.2.3", Protocol.parseInfoString(" V1.2.3\r\n".toByteArray()))
+    assertNull(Protocol.parseInfoString("\u0000\u0000".toByteArray()))
+    assertNull(Protocol.parseInfoString(null))
+  }
+
+  @Test fun shortUuidForSigAndVendorUuids() {
+    assertEquals("180A", Protocol.shortUuid(Protocol.DEVICE_INFO_SERVICE))
+    assertEquals("2A26", Protocol.shortUuid(Protocol.FIRMWARE_REVISION))
+    assertEquals("0000ECD0-22ED-CCDB-79C7-71482B33C801", Protocol.shortUuid(Protocol.SERVICE))
+  }
+
   @Test fun replyEqualityUsesContent() {
     val a = Protocol.parse("FCFA017801D8".hexBytes())
     val b = Protocol.parse("FCFA017801D8".hexBytes())

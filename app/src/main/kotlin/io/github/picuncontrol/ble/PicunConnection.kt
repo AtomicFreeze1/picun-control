@@ -97,6 +97,19 @@ class PicunConnection(private val context: Context) {
 
   private var gatt: BluetoothGatt? = null
   private var batteryChar: BluetoothGattCharacteristic? = null
+
+  /** Read-only snapshot of what the device exposes, for identifying chip and update paths. */
+  data class DeviceAnalysis(
+    /** One line per GATT service: "180A: 2A29 [read], 2A26 [read]". */
+    val services: List<String> = emptyList(),
+    /** Device Information fields that the device answered (characteristic UUID -> text). */
+    val info: Map<java.util.UUID, String> = emptyMap(),
+    val running: Boolean = false,
+  )
+
+  private val _analysis = MutableStateFlow(DeviceAnalysis())
+  val analysis: StateFlow<DeviceAnalysis> = _analysis.asStateFlow()
+  private val infoQueue = ArrayDeque<BluetoothGattCharacteristic>()
   private var writeChar: BluetoothGattCharacteristic? = null
   private var notifyChar: BluetoothGattCharacteristic? = null
   private var notificationsRequested = false
@@ -265,6 +278,8 @@ class PicunConnection(private val context: Context) {
     notificationsRequested = false
     batteryChar = null
     _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     _state.value = State.Connecting
     emitInfo(UiText.Res(R.string.ble_connecting_to, address))
     val device: BluetoothDevice = runCatching { adapter?.getRemoteDevice(address) }.getOrNull()
@@ -303,6 +318,8 @@ class PicunConnection(private val context: Context) {
     notificationsRequested = false
     batteryChar = null
     _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     _state.value = State.Idle
     emitInfo(UiText.Res(R.string.conn_disconnected))
   }
@@ -393,6 +410,7 @@ class PicunConnection(private val context: Context) {
         }
         writeChar = write
         notifyChar = notify
+        _analysis.value = DeviceAnalysis(services = describeServices(g))
         batteryChar = g.getService(Protocol.BATTERY_SERVICE)?.getCharacteristic(Protocol.BATTERY_LEVEL)
           ?.takeIf { it.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0 }
         // Family B rename packets can exceed the default 20-byte ATT payload.
@@ -456,7 +474,7 @@ class PicunConnection(private val context: Context) {
     override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
       if (Build.VERSION.SDK_INT >= 33) return
       @Suppress("DEPRECATION")
-      onBatteryRead(g, characteristic, characteristic.value, status)
+      onRead(g, characteristic, characteristic.value, status)
     }
 
     override fun onCharacteristicRead(
@@ -465,7 +483,7 @@ class PicunConnection(private val context: Context) {
       value: ByteArray,
       status: Int,
     ) {
-      onBatteryRead(g, characteristic, value, status)
+      onRead(g, characteristic, value, status)
     }
 
     @Deprecated("Pre-Android 13 callback")
@@ -484,16 +502,25 @@ class PicunConnection(private val context: Context) {
     }
   }
 
-  private fun onBatteryRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray?, status: Int) {
+  private fun onRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray?, status: Int) {
     val raw = value?.copyOf()
     main.post {
-      if (g !== gatt || characteristic.uuid != Protocol.BATTERY_LEVEL) return@post
-      if (status == BluetoothGatt.GATT_SUCCESS) {
+      if (g !== gatt) return@post
+      if (characteristic.uuid == Protocol.BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
         val level = Protocol.parseBatteryLevel(raw)
         if (raw != null) _log.tryEmit(LogEntry(LogDirection.RX, raw.toHex(), UiText.Res(R.string.ble_battery_service)))
         if (level != null) _standardBattery.value = level
+      } else if (characteristic.service?.uuid == Protocol.DEVICE_INFO_SERVICE) {
+        val text = if (status == BluetoothGatt.GATT_SUCCESS) Protocol.parseInfoString(raw) else null
+        if (text != null) {
+          _analysis.value = _analysis.value.copy(info = _analysis.value.info + (characteristic.uuid to text))
+          _log.tryEmit(
+            LogEntry(LogDirection.INFO, "", UiText.Raw("${Protocol.shortUuid(characteristic.uuid)}: $text")),
+          )
+        }
       }
-      if (currentOp === READ_BATTERY) {
+      if (currentOp === READ_BATTERY || currentOp === READ_INFO) {
+        if (currentOp === READ_INFO && infoQueue.isEmpty()) _analysis.value = _analysis.value.copy(running = false)
         currentOp = null
         currentAttempt = 0
         writing = false
@@ -502,6 +529,56 @@ class PicunConnection(private val context: Context) {
       }
     }
   }
+
+  /**
+   * Read-only device analysis: lists services (already captured on connect) and reads the
+   * standard Device Information fields. Never writes anything to the device.
+   */
+  fun analyzeDevice() {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      main.post { analyzeDevice() }
+      return
+    }
+    val g = gatt ?: return
+    if (_state.value !is State.Ready) return
+    _analysis.value = DeviceAnalysis(services = describeServices(g), running = true)
+    emitInfo(UiText.Res(R.string.ble_analysis_started))
+    infoQueue.clear()
+    val dis = g.getService(Protocol.DEVICE_INFO_SERVICE)
+    listOf(
+      Protocol.MANUFACTURER_NAME,
+      Protocol.MODEL_NUMBER,
+      Protocol.FIRMWARE_REVISION,
+      Protocol.HARDWARE_REVISION,
+      Protocol.SOFTWARE_REVISION,
+    ).mapNotNull { dis?.getCharacteristic(it) }
+      .filter { it.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0 }
+      .forEach { infoQueue.addLast(it) }
+    if (infoQueue.isEmpty()) {
+      _analysis.value = _analysis.value.copy(running = false)
+      return
+    }
+    repeat(infoQueue.size) { ops.addLast(READ_INFO) }
+    pump()
+  }
+
+  private fun describeServices(g: BluetoothGatt): List<String> =
+    runCatching {
+      g.services.map { service ->
+        val chars = service.characteristics.joinToString(", ") { c ->
+          "${Protocol.shortUuid(c.uuid)} [${propertiesOf(c.properties)}]"
+        }
+        "${Protocol.shortUuid(service.uuid)}: $chars"
+      }
+    }.getOrDefault(emptyList())
+
+  private fun propertiesOf(p: Int): String = buildList {
+    if (p and BluetoothGattCharacteristic.PROPERTY_READ != 0) add("read")
+    if (p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) add("write")
+    if (p and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) add("write-nr")
+    if (p and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) add("notify")
+    if (p and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0) add("indicate")
+  }.joinToString("/")
 
   /** Queues a read of the standard Battery Level characteristic, if the device has one. */
   fun requestStandardBattery() {
@@ -537,6 +614,8 @@ class PicunConnection(private val context: Context) {
     notificationsRequested = false
     batteryChar = null
     _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     ops.clear()
     currentOp = null
     currentNoResponse = false
@@ -570,6 +649,8 @@ class PicunConnection(private val context: Context) {
     notificationsRequested = false
     batteryChar = null
     _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     ops.clear()
     currentOp = null
     currentNoResponse = false
@@ -619,7 +700,7 @@ class PicunConnection(private val context: Context) {
       emitInfo(UiText.Res(R.string.ble_not_connected_cmd))
       return
     }
-    if (coalesce && ops.any { it !== READ_BATTERY && it.contentEquals(bytes) }) return
+    if (coalesce && ops.any { it !== READ_BATTERY && it !== READ_INFO && it.contentEquals(bytes) }) return
     if (ops.size >= MAX_QUEUED_OPS) {
       emitInfo(UiText.Res(R.string.ble_queue_full))
       ops.removeFirst()
@@ -648,6 +729,27 @@ class PicunConnection(private val context: Context) {
     writing = true
     lastWriteAt = now
     val token = ++writeToken
+    if (op === READ_INFO) {
+      val target = infoQueue.removeFirstOrNull()
+      val ok = target != null && runCatching { g.readCharacteristic(target) }.getOrDefault(false)
+      if (!ok) {
+        currentOp = null
+        writing = false
+        if (infoQueue.isEmpty()) _analysis.value = _analysis.value.copy(running = false)
+        pump()
+        return
+      }
+      main.postDelayed({
+        if (writing && token == writeToken) {
+          currentOp = null
+          writing = false
+          if (infoQueue.isEmpty()) _analysis.value = _analysis.value.copy(running = false)
+          lastWriteAt = SystemClock.elapsedRealtime()
+          pump()
+        }
+      }, WRITE_TIMEOUT_MS)
+      return
+    }
     if (op === READ_BATTERY) {
       val battery = batteryChar
       val ok = battery != null && runCatching { g.readCharacteristic(battery) }.getOrDefault(false)
@@ -717,6 +819,9 @@ class PicunConnection(private val context: Context) {
   private companion object {
     /** Queue marker for "read the standard battery level"; compared by identity, never sent. */
     val READ_BATTERY = ByteArray(0)
+
+    /** Queue marker for "read the next Device Information field" (see [infoQueue]). */
+    val READ_INFO = ByteArray(0)
     const val SCAN_MILLIS = 15_000L
     const val CONNECT_TIMEOUT_MS = 15_000L
     const val DESIRED_MTU = 64
