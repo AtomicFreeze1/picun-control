@@ -60,6 +60,64 @@ class ProtocolTest {
     assertNull(Protocol.parse("FFFFFFFF".hexBytes()))
   }
 
+  @Test fun tableCrcMatchesBitwiseReference() {
+    // Reference: the original bit-by-bit implementations.
+    fun crc8Ref(bytes: ByteArray): Int {
+      var crc = 0
+      for (b in bytes) {
+        crc = crc xor (b.toInt() and 0xFF)
+        repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0x8C else crc ushr 1 }
+      }
+      return crc and 0xFF
+    }
+    fun crc16Ref(bytes: ByteArray): Int {
+      var crc = 0
+      for (b in bytes) {
+        crc = crc xor (b.toInt() and 0xFF)
+        repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0xA001 else crc ushr 1 }
+      }
+      return crc and 0xFFFF
+    }
+    val all = ByteArray(256) { it.toByte() }
+    for (n in 0..all.size) {
+      val slice = all.copyOf(n)
+      assertEquals(crc8Ref(slice), Protocol.crc8Maxim(slice))
+      assertEquals(crc16Ref(slice), Protocol.crc16Arc(slice))
+      assertEquals(crc8Ref(slice), Protocol.crc8Maxim(slice.map { it.toInt() and 0xFF }.toIntArray()))
+      assertEquals(crc16Ref(slice), Protocol.crc16Arc(slice.map { it.toInt() and 0xFF }.toIntArray()))
+    }
+  }
+
+  @Test fun crcOverSubRange() {
+    val framed = "00313233343536373839FF".hexBytes()
+    assertEquals(0xA1, Protocol.crc8Maxim(framed, 1, framed.size - 1))
+    assertEquals(0xBB3D, Protocol.crc16Arc(framed, 1, framed.size - 1))
+  }
+
+  @Test fun hexFormatting() {
+    assertEquals("", byteArrayOf().toHex())
+    assertEquals("00FF7F80", "00FF7F80".hexBytes().toHex())
+    assertEquals("FC FA 00", "FCFA00".hexBytes().toHex(" "))
+  }
+
+  @Test fun parsedCommandIsUpperCaseHex() {
+    assertEquals("7C", Protocol.parse(Protocol.legacy(0x7C, 1))!!.command)
+    assertEquals("010C02", Protocol.parse(Protocol.an03(0x01, 0x0C, 0x02, 1))!!.command)
+  }
+
+  @Test fun deviceInformationStrings() {
+    assertEquals("JL7016", Protocol.parseInfoString("JL7016\u0000\u0000".toByteArray()))
+    assertEquals("V1.2.3", Protocol.parseInfoString(" V1.2.3\r\n".toByteArray()))
+    assertNull(Protocol.parseInfoString("\u0000\u0000".toByteArray()))
+    assertNull(Protocol.parseInfoString(null))
+  }
+
+  @Test fun shortUuidForSigAndVendorUuids() {
+    assertEquals("180A", Protocol.shortUuid(Protocol.DEVICE_INFO_SERVICE))
+    assertEquals("2A26", Protocol.shortUuid(Protocol.FIRMWARE_REVISION))
+    assertEquals("0000ECD0-22ED-CCDB-79C7-71482B33C801", Protocol.shortUuid(Protocol.SERVICE))
+  }
+
   @Test fun replyEqualityUsesContent() {
     val a = Protocol.parse("FCFA017801D8".hexBytes())
     val b = Protocol.parse("FCFA017801D8".hexBytes())

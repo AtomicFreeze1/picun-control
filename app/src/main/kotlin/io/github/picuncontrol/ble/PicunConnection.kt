@@ -21,18 +21,20 @@ import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
 import androidx.annotation.RequiresPermission
+import androidx.core.util.size
 import io.github.picuncontrol.protocol.AdvertInfo
 import io.github.picuncontrol.protocol.Advertisement
 import io.github.picuncontrol.protocol.Protocol
 import io.github.picuncontrol.protocol.Protocol.Reply
 import io.github.picuncontrol.protocol.toHex
+import io.github.picuncontrol.R
+import io.github.picuncontrol.text.UiText
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * Plain Android BLE transport: scan, connect, discover ECD0, enable ECD1
@@ -48,8 +50,8 @@ class PicunConnection(private val context: Context) {
     data object Discovering : State
     data object Ready : State
     data class Reconnecting(val attempt: Int) : State
-    data class Disconnected(val reason: String?) : State
-    data class Failed(val message: String) : State
+    data class Disconnected(val reason: UiText?) : State
+    data class Failed(val message: UiText) : State
 
     val isReady: Boolean get() = this is Ready
   }
@@ -67,7 +69,7 @@ class PicunConnection(private val context: Context) {
   data class LogEntry(
     val direction: LogDirection,
     val hex: String,
-    val note: String = "",
+    val note: UiText? = null,
     val at: Long = System.currentTimeMillis(),
   )
 
@@ -90,7 +92,25 @@ class PicunConnection(private val context: Context) {
   private val _log = MutableSharedFlow<LogEntry>(extraBufferCapacity = 128)
   val log: SharedFlow<LogEntry> = _log.asSharedFlow()
 
+  /** Level from the standard Battery Service, when the device offers one (null otherwise). */
+  private val _standardBattery = MutableStateFlow<Int?>(null)
+  val standardBattery: StateFlow<Int?> = _standardBattery.asStateFlow()
+
   private var gatt: BluetoothGatt? = null
+  private var batteryChar: BluetoothGattCharacteristic? = null
+
+  /** Read-only snapshot of what the device exposes, for identifying chip and update paths. */
+  data class DeviceAnalysis(
+    /** One line per GATT service: "180A: 2A29 [read], 2A26 [read]". */
+    val services: List<String> = emptyList(),
+    /** Device Information fields that the device answered (characteristic UUID -> text). */
+    val info: Map<java.util.UUID, String> = emptyMap(),
+    val running: Boolean = false,
+  )
+
+  private val _analysis = MutableStateFlow(DeviceAnalysis())
+  val analysis: StateFlow<DeviceAnalysis> = _analysis.asStateFlow()
+  private val infoQueue = ArrayDeque<BluetoothGattCharacteristic>()
   private var writeChar: BluetoothGattCharacteristic? = null
   private var notifyChar: BluetoothGattCharacteristic? = null
   private var notificationsRequested = false
@@ -98,6 +118,16 @@ class PicunConnection(private val context: Context) {
   private var desiredAddress: String? = null
   private var manualDisconnect = true
   private var reconnectAttempt = 0
+
+  /**
+   * Bumped on every connect/disconnect. Delayed callbacks (timeouts, reconnects)
+   * capture it and bail out if a newer session started in the meantime.
+   */
+  private var session = 0
+
+  // Scan results arrive many times per second; collect them here and publish in batches.
+  private val scanResults = LinkedHashMap<String, ScanDevice>()
+  private var scanPublishPending = false
 
   // GATT allows one outstanding operation. We serialize writes and pace them.
   private val ops = ArrayDeque<ByteArray>()
@@ -115,13 +145,16 @@ class PicunConnection(private val context: Context) {
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
   fun startScan() {
     val scanner = adapter?.bluetoothLeScanner ?: run {
-      emitInfo("Bluetooth LE scanner unavailable")
+      emitInfo(UiText.Res(R.string.ble_scanner_unavailable))
       return
     }
     if (!bluetoothEnabled()) {
-      emitInfo("Bluetooth is off")
+      emitInfo(UiText.Res(R.string.bt_off_title))
       return
     }
+    // Starting twice with the same callback fails with SCAN_FAILED_ALREADY_STARTED.
+    if (_scanning.value) runCatching { scanner.stopScan(scanCallback) }
+    scanResults.clear()
     _devices.value = emptyList()
     _scanning.value = true
     val settings = ScanSettings.Builder()
@@ -130,7 +163,7 @@ class PicunConnection(private val context: Context) {
     runCatching { scanner.startScan(emptyList(), settings, scanCallback) }
       .onFailure {
         _scanning.value = false
-        emitInfo("Could not start scan: ${it.message}")
+        emitInfo(UiText.Res(R.string.ble_scan_start_failed, it.message.orEmpty()))
       }
     main.removeCallbacks(scanTimeout)
     main.postDelayed(scanTimeout, SCAN_MILLIS)
@@ -147,7 +180,7 @@ class PicunConnection(private val context: Context) {
 
   private val scanTimeout = Runnable {
     stopScan()
-    emitInfo("Scan finished")
+    emitInfo(UiText.Res(R.string.ble_scan_finished))
   }
 
   private val scanCallback = object : ScanCallback() {
@@ -161,8 +194,9 @@ class PicunConnection(private val context: Context) {
 
     override fun onScanFailed(errorCode: Int) {
       main.post {
+        main.removeCallbacks(scanTimeout)
         _scanning.value = false
-        emitInfo("Scan failed (code $errorCode)")
+        emitInfo(UiText.Res(R.string.ble_scan_failed_code, errorCode))
       }
     }
   }
@@ -176,7 +210,7 @@ class PicunConnection(private val context: Context) {
     var advert: AdvertInfo? = null
     val msd = record?.manufacturerSpecificData
     if (msd != null) {
-      for (i in 0 until msd.size()) {
+      for (i in 0 until msd.size) {
         advert = Advertisement.parseManufacturer(msd.keyAt(i), msd.valueAt(i))
         if (advert != null) break
       }
@@ -184,36 +218,40 @@ class PicunConnection(private val context: Context) {
 
     val picunLike = advert != null || hasService || name.contains("picun", ignoreCase = true)
     if (!picunLike) return
-    if (name.isEmpty() && advert == null && !hasService) return
 
     val address = result.device.address
     val device = ScanDevice(
-      name = name.ifEmpty { "Picun device" },
+      // Empty = unknown; the UI shows a localized placeholder.
+      name = name,
       address = address,
       rssi = result.rssi,
       advert = advert,
       hasPicunService = hasService,
     )
     main.post {
-      _devices.update { current ->
-        val existing = current.indexOfFirst { it.address == address }
-        val next = current.toMutableList()
-        if (existing >= 0) {
-          val old = next[existing]
-          next[existing] = device.copy(
-            name = device.name.takeUnless { it == "Picun device" } ?: old.name,
-            advert = device.advert ?: old.advert,
-          )
-        } else {
-          next += device
-        }
-        next.sortedWith(
-          compareByDescending<ScanDevice> { it.advert != null }
-            .thenByDescending { it.name.contains("picun", ignoreCase = true) }
-            .thenByDescending { it.rssi },
+      if (!_scanning.value) return@post
+      val old = scanResults[address]
+      scanResults[address] = if (old == null) {
+        device
+      } else {
+        device.copy(
+          name = device.name.ifEmpty { old.name },
+          advert = device.advert ?: old.advert,
+          hasPicunService = device.hasPicunService || old.hasPicunService,
         )
       }
+      schedulePublish()
     }
+  }
+
+  /** Coalesces bursts of scan results into one sorted list update every [SCAN_PUBLISH_MS]. */
+  private fun schedulePublish() {
+    if (scanPublishPending) return
+    scanPublishPending = true
+    main.postDelayed({
+      scanPublishPending = false
+      _devices.value = scanResults.values.sortedWith(SCAN_ORDER)
+    }, SCAN_PUBLISH_MS)
   }
 
   // ------------------------------------------------------------------ connect
@@ -221,6 +259,7 @@ class PicunConnection(private val context: Context) {
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
   fun connect(address: String) {
     stopScan()
+    session++
     manualDisconnect = false
     desiredAddress = address
     reconnectAttempt = 0
@@ -238,30 +277,36 @@ class PicunConnection(private val context: Context) {
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     _state.value = State.Connecting
-    emitInfo("Connecting to $address…")
+    emitInfo(UiText.Res(R.string.ble_connecting_to, address))
     val device: BluetoothDevice = runCatching { adapter?.getRemoteDevice(address) }.getOrNull()
       ?: run {
-        fail("Invalid Bluetooth address")
+        fail(UiText.Res(R.string.ble_invalid_address))
         return
       }
     val newGatt = runCatching {
+      @Suppress("DEPRECATION")
       device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }.getOrNull()
     gatt = newGatt
     if (newGatt == null) {
-      fail("Could not start connection")
+      fail(UiText.Res(R.string.ble_connect_start_failed))
       return
     }
     main.postDelayed({
       if (gatt === newGatt && !_state.value.isReady) {
-        dropConnection("Connection timed out", 0)
+        dropConnection(UiText.Res(R.string.ble_timeout), 0)
       }
     }, CONNECT_TIMEOUT_MS)
   }
 
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
   fun disconnect() {
+    session++
     manualDisconnect = true
     desiredAddress = null
     reconnectAttempt = 0
@@ -272,15 +317,23 @@ class PicunConnection(private val context: Context) {
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     _state.value = State.Idle
-    emitInfo("Disconnected")
+    emitInfo(UiText.Res(R.string.conn_disconnected))
   }
 
   fun close() {
     stopScan()
+    session++
     manualDisconnect = true
     desiredAddress = null
     closeGatt()
+    ops.clear()
+    currentOp = null
+    writing = false
     main.removeCallbacksAndMessages(null)
     _state.value = State.Idle
   }
@@ -295,12 +348,12 @@ class PicunConnection(private val context: Context) {
     val notify = notifyChar ?: return
     notificationsRequested = true
     if (!g.setCharacteristicNotification(notify, true)) {
-      fail("Could not enable notifications")
+      fail(UiText.Res(R.string.ble_notify_failed))
       return
     }
     val cccd = notify.getDescriptor(Protocol.CCCD)
     if (cccd == null) {
-      fail("Notification descriptor is missing")
+      fail(UiText.Res(R.string.ble_cccd_missing))
       return
     }
     val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
@@ -313,7 +366,7 @@ class PicunConnection(private val context: Context) {
         g.writeDescriptor(cccd)
       }
     }
-    if (!ok) fail("Could not subscribe to replies")
+    if (!ok) fail(UiText.Res(R.string.ble_subscribe_failed))
   }
 
   private val gattCallback = object : BluetoothGattCallback() {
@@ -323,15 +376,15 @@ class PicunConnection(private val context: Context) {
         if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
           reconnectAttempt = 0
           _state.value = State.Discovering
-          emitInfo("Connected, discovering services…")
+          emitInfo(UiText.Res(R.string.ble_discovering))
           if (!runCatching { g.discoverServices() }.getOrDefault(false)) {
-            dropConnection("Service discovery could not start", status)
+            dropConnection(UiText.Res(R.string.ble_discovery_start_failed), status)
           }
         } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
           val reason = when (status) {
             BluetoothGatt.GATT_SUCCESS -> null
-            133 -> "Connection lost (status 133)"
-            else -> "Disconnected (status $status)"
+            133 -> UiText.Res(R.string.ble_lost_133)
+            else -> UiText.Res(R.string.ble_disconnected_status, status)
           }
           dropConnection(reason, status)
         }
@@ -342,22 +395,25 @@ class PicunConnection(private val context: Context) {
       main.post {
         if (g !== gatt) return@post
         if (status != BluetoothGatt.GATT_SUCCESS) {
-          fail("Service discovery failed (status $status)")
+          fail(UiText.Res(R.string.ble_discovery_failed, status))
           return@post
         }
         val service = g.getService(Protocol.SERVICE)
         if (service == null) {
-          fail("This device does not expose the Picun control service")
+          fail(UiText.Res(R.string.ble_no_service))
           return@post
         }
         val write = service.getCharacteristic(Protocol.WRITE)
         val notify = service.getCharacteristic(Protocol.NOTIFY)
         if (write == null || notify == null) {
-          fail("Picun control characteristics are missing")
+          fail(UiText.Res(R.string.ble_no_chars))
           return@post
         }
         writeChar = write
         notifyChar = notify
+        _analysis.value = DeviceAnalysis(services = describeServices(g))
+        batteryChar = g.getService(Protocol.BATTERY_SERVICE)?.getCharacteristic(Protocol.BATTERY_LEVEL)
+          ?.takeIf { it.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0 }
         // Family B rename packets can exceed the default 20-byte ATT payload.
         val mtuRequested = runCatching { g.requestMtu(DESIRED_MTU) }.getOrDefault(false)
         if (!mtuRequested) {
@@ -374,7 +430,7 @@ class PicunConnection(private val context: Context) {
     override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
       main.post {
         if (g !== gatt) return@post
-        if (status == BluetoothGatt.GATT_SUCCESS) emitInfo("MTU $mtu")
+        if (status == BluetoothGatt.GATT_SUCCESS) emitInfo(UiText.Res(R.string.ble_mtu, mtu))
         enableNotifications(g)
       }
     }
@@ -385,9 +441,10 @@ class PicunConnection(private val context: Context) {
         if (descriptor.uuid != Protocol.CCCD) return@post
         if (status == BluetoothGatt.GATT_SUCCESS) {
           _state.value = State.Ready
-          emitInfo("Ready")
+          emitInfo(UiText.Res(R.string.ble_ready))
+          requestStandardBattery()
         } else {
-          fail("Could not subscribe to replies (status $status)")
+          fail(UiText.Res(R.string.ble_subscribe_failed_status, status))
         }
       }
     }
@@ -408,10 +465,26 @@ class PicunConnection(private val context: Context) {
           lastWriteAt = SystemClock.elapsedRealtime()
           pump()
         } else {
-          emitInfo("Write failed (status $status)")
+          emitInfo(UiText.Res(R.string.ble_write_failed, status))
           retryOrDrop(op)
         }
       }
+    }
+
+    @Deprecated("Pre-Android 13 callback")
+    override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+      if (Build.VERSION.SDK_INT >= 33) return
+      @Suppress("DEPRECATION")
+      onRead(g, characteristic, characteristic.value, status)
+    }
+
+    override fun onCharacteristicRead(
+      g: BluetoothGatt,
+      characteristic: BluetoothGattCharacteristic,
+      value: ByteArray,
+      status: Int,
+    ) {
+      onRead(g, characteristic, value, status)
     }
 
     @Deprecated("Pre-Android 13 callback")
@@ -430,6 +503,96 @@ class PicunConnection(private val context: Context) {
     }
   }
 
+  private fun onRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray?, status: Int) {
+    val raw = value?.copyOf()
+    main.post {
+      if (g !== gatt) return@post
+      if (characteristic.uuid == Protocol.BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
+        val level = Protocol.parseBatteryLevel(raw)
+        if (raw != null) _log.tryEmit(LogEntry(LogDirection.RX, raw.toHex(), UiText.Res(R.string.ble_battery_service)))
+        if (level != null) _standardBattery.value = level
+      } else if (characteristic.service?.uuid == Protocol.DEVICE_INFO_SERVICE) {
+        val text = if (status == BluetoothGatt.GATT_SUCCESS) Protocol.parseInfoString(raw) else null
+        if (text != null) {
+          _analysis.value = _analysis.value.copy(info = _analysis.value.info + (characteristic.uuid to text))
+          _log.tryEmit(
+            LogEntry(LogDirection.INFO, "", UiText.Raw("${Protocol.shortUuid(characteristic.uuid)}: $text")),
+          )
+        }
+      }
+      if (currentOp === READ_BATTERY || currentOp === READ_INFO) {
+        if (currentOp === READ_INFO && infoQueue.isEmpty()) _analysis.value = _analysis.value.copy(running = false)
+        currentOp = null
+        currentAttempt = 0
+        writing = false
+        lastWriteAt = SystemClock.elapsedRealtime()
+        pump()
+      }
+    }
+  }
+
+  /**
+   * Read-only device analysis: lists services (already captured on connect) and reads the
+   * standard Device Information fields. Never writes anything to the device.
+   */
+  fun analyzeDevice() {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      main.post { analyzeDevice() }
+      return
+    }
+    val g = gatt ?: return
+    if (_state.value !is State.Ready) return
+    _analysis.value = DeviceAnalysis(services = describeServices(g), running = true)
+    emitInfo(UiText.Res(R.string.ble_analysis_started))
+    infoQueue.clear()
+    val dis = g.getService(Protocol.DEVICE_INFO_SERVICE)
+    listOf(
+      Protocol.MANUFACTURER_NAME,
+      Protocol.MODEL_NUMBER,
+      Protocol.FIRMWARE_REVISION,
+      Protocol.HARDWARE_REVISION,
+      Protocol.SOFTWARE_REVISION,
+    ).mapNotNull { dis?.getCharacteristic(it) }
+      .filter { it.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0 }
+      .forEach { infoQueue.addLast(it) }
+    if (infoQueue.isEmpty()) {
+      _analysis.value = _analysis.value.copy(running = false)
+      return
+    }
+    repeat(infoQueue.size) { ops.addLast(READ_INFO) }
+    pump()
+  }
+
+  private fun describeServices(g: BluetoothGatt): List<String> =
+    runCatching {
+      g.services.map { service ->
+        val chars = service.characteristics.joinToString(", ") { c ->
+          "${Protocol.shortUuid(c.uuid)} [${propertiesOf(c.properties)}]"
+        }
+        "${Protocol.shortUuid(service.uuid)}: $chars"
+      }
+    }.getOrDefault(emptyList())
+
+  private fun propertiesOf(p: Int): String = buildList {
+    if (p and BluetoothGattCharacteristic.PROPERTY_READ != 0) add("read")
+    if (p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) add("write")
+    if (p and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) add("write-nr")
+    if (p and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) add("notify")
+    if (p and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0) add("indicate")
+  }.joinToString("/")
+
+  /** Queues a read of the standard Battery Level characteristic, if the device has one. */
+  fun requestStandardBattery() {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      main.post { requestStandardBattery() }
+      return
+    }
+    if (_state.value !is State.Ready || batteryChar == null) return
+    if (currentOp === READ_BATTERY || ops.any { it === READ_BATTERY }) return
+    ops.addLast(READ_BATTERY)
+    pump()
+  }
+
   private fun onNotification(g: BluetoothGatt, value: ByteArray?) {
     if (value == null || value.isEmpty()) return
     val raw = value.copyOf()
@@ -438,18 +601,22 @@ class PicunConnection(private val context: Context) {
       if (g !== gatt) return@post
       _log.tryEmit(LogEntry(LogDirection.RX, raw.toHex()))
       if (reply == null) {
-        emitInfo("Dropped a packet with a bad length or CRC")
+        emitInfo(UiText.Res(R.string.ble_bad_packet))
       } else {
         _replies.tryEmit(reply)
       }
     }
   }
 
-  private fun dropConnection(reason: String?, status: Int) {
+  private fun dropConnection(reason: UiText?, status: Int) {
     closeGatt()
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     ops.clear()
     currentOp = null
     currentNoResponse = false
@@ -460,26 +627,31 @@ class PicunConnection(private val context: Context) {
       return
     }
     if (reconnectAttempt >= RECONNECT_DELAYS_MS.size) {
-      _state.value = State.Failed(reason ?: "Connection lost")
+      _state.value = State.Failed(reason ?: UiText.Res(R.string.ble_connection_lost))
       desiredAddress = null
       return
     }
     reconnectAttempt += 1
     val delay = RECONNECT_DELAYS_MS[reconnectAttempt - 1]
     _state.value = State.Reconnecting(reconnectAttempt)
-    emitInfo("${reason ?: "Connection lost"} — retrying in ${delay / 1000}s")
+    emitInfo(UiText.Res(R.string.ble_retrying, reason ?: UiText.Res(R.string.ble_connection_lost), (delay / 1000).toInt()))
+    val token = session
     main.postDelayed({
-      if (!manualDisconnect && desiredAddress == address) openGatt(address)
+      if (token == session && !manualDisconnect && desiredAddress == address) openGatt(address)
     }, delay)
   }
 
-  private fun fail(message: String) {
+  private fun fail(message: UiText) {
     manualDisconnect = true
     desiredAddress = null
     closeGatt()
     writeChar = null
     notifyChar = null
     notificationsRequested = false
+    batteryChar = null
+    _standardBattery.value = null
+    infoQueue.clear()
+    _analysis.value = DeviceAnalysis()
     ops.clear()
     currentOp = null
     currentNoResponse = false
@@ -496,7 +668,7 @@ class PicunConnection(private val context: Context) {
     }
     currentAttempt += 1
     if (currentAttempt > MAX_WRITE_RETRIES) {
-      emitInfo("Giving up on a write after ${MAX_WRITE_RETRIES + 1} attempts")
+      emitInfo(UiText.Res(R.string.ble_giving_up, MAX_WRITE_RETRIES + 1))
       currentOp = null
       currentAttempt = 0
       writing = false
@@ -514,14 +686,25 @@ class PicunConnection(private val context: Context) {
   // ------------------------------------------------------------------ writes
 
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
-  fun send(bytes: ByteArray) {
+  /**
+   * Queues a write. With [coalesce], an identical packet that is still waiting in
+   * the queue is not queued twice: use it for idempotent queries/settings, never
+   * for media keys or other commands whose repetition is meaningful.
+   */
+  fun send(bytes: ByteArray, coalesce: Boolean = false) {
     if (Looper.myLooper() != Looper.getMainLooper()) {
-      main.post { send(bytes) }
+      val copy = bytes.copyOf()
+      main.post { send(copy, coalesce) }
       return
     }
     if (_state.value !is State.Ready) {
-      emitInfo("Not connected; command not sent")
+      emitInfo(UiText.Res(R.string.ble_not_connected_cmd))
       return
+    }
+    if (coalesce && ops.any { it !== READ_BATTERY && it !== READ_INFO && it.contentEquals(bytes) }) return
+    if (ops.size >= MAX_QUEUED_OPS) {
+      emitInfo(UiText.Res(R.string.ble_queue_full))
+      ops.removeFirst()
     }
     ops.addLast(bytes.copyOf())
     pump()
@@ -547,6 +730,47 @@ class PicunConnection(private val context: Context) {
     writing = true
     lastWriteAt = now
     val token = ++writeToken
+    if (op === READ_INFO) {
+      val target = infoQueue.removeFirstOrNull()
+      val ok = target != null && runCatching { g.readCharacteristic(target) }.getOrDefault(false)
+      if (!ok) {
+        currentOp = null
+        writing = false
+        if (infoQueue.isEmpty()) _analysis.value = _analysis.value.copy(running = false)
+        pump()
+        return
+      }
+      main.postDelayed({
+        if (writing && token == writeToken) {
+          currentOp = null
+          writing = false
+          if (infoQueue.isEmpty()) _analysis.value = _analysis.value.copy(running = false)
+          lastWriteAt = SystemClock.elapsedRealtime()
+          pump()
+        }
+      }, WRITE_TIMEOUT_MS)
+      return
+    }
+    if (op === READ_BATTERY) {
+      val battery = batteryChar
+      val ok = battery != null && runCatching { g.readCharacteristic(battery) }.getOrDefault(false)
+      if (!ok) {
+        // Optional source: never retry, just move on.
+        currentOp = null
+        writing = false
+        pump()
+        return
+      }
+      main.postDelayed({
+        if (writing && token == writeToken) {
+          currentOp = null
+          writing = false
+          lastWriteAt = SystemClock.elapsedRealtime()
+          pump()
+        }
+      }, WRITE_TIMEOUT_MS)
+      return
+    }
     _log.tryEmit(LogEntry(LogDirection.TX, op.toHex()))
     val type = if (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
       BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
@@ -567,7 +791,7 @@ class PicunConnection(private val context: Context) {
       }
     }.getOrDefault(false)
     if (!ok) {
-      emitInfo("Write rejected by the Bluetooth stack")
+      emitInfo(UiText.Res(R.string.ble_write_rejected))
       retryOrDrop(op)
       return
     }
@@ -585,7 +809,7 @@ class PicunConnection(private val context: Context) {
     }, timeout)
   }
 
-  private fun emitInfo(note: String) {
+  private fun emitInfo(note: UiText) {
     if (Looper.myLooper() != Looper.getMainLooper()) {
       main.post { emitInfo(note) }
       return
@@ -594,6 +818,11 @@ class PicunConnection(private val context: Context) {
   }
 
   private companion object {
+    /** Queue marker for "read the standard battery level"; compared by identity, never sent. */
+    val READ_BATTERY = ByteArray(0)
+
+    /** Queue marker for "read the next Device Information field" (see [infoQueue]). */
+    val READ_INFO = ByteArray(0)
     const val SCAN_MILLIS = 15_000L
     const val CONNECT_TIMEOUT_MS = 15_000L
     const val DESIRED_MTU = 64
@@ -603,6 +832,15 @@ class PicunConnection(private val context: Context) {
     const val NO_RESPONSE_ADVANCE_MS = 120L
     const val RETRY_DELAY_MS = 300L
     const val MAX_WRITE_RETRIES = 2
+    const val MAX_QUEUED_OPS = 64
+    const val SCAN_PUBLISH_MS = 250L
+    /**
+     * Identified devices first, then first-seen order. Sorting by RSSI made rows jump
+     * around while the user was trying to tap one; the sort is stable.
+     */
+    val SCAN_ORDER: Comparator<ScanDevice> =
+      compareByDescending<ScanDevice> { it.advert != null }
+        .thenByDescending { it.hasPicunService || it.name.contains("picun", ignoreCase = true) }
     val RECONNECT_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000)
   }
 }

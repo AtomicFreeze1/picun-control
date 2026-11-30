@@ -27,6 +27,26 @@ class RepliesTest {
     assertFalse(battery.hasAny)
   }
 
+  @Test fun familyAHeadphoneReportsOneSide() {
+    // Over-ear headphones: one battery in the "left" slot, right slot absent.
+    val bytes = Protocol.legacy(0x74, 0x01, 30, 0x00, 0x00)
+    assertEquals("FCFA0474011E0000", bytes.toHex().dropLast(2))
+    val battery = Replies.battery(Protocol.parse(bytes)!!)!!
+    assertEquals(30, battery.left)
+    assertNull(battery.right)
+    assertTrue(battery.hasAny)
+  }
+
+  @Test fun standardBatteryLevelCharacteristic() {
+    assertEquals(30, Protocol.parseBatteryLevel(byteArrayOf(30)))
+    assertEquals(100, Protocol.parseBatteryLevel(byteArrayOf(100)))
+    assertEquals(0, Protocol.parseBatteryLevel(byteArrayOf(0)))
+    assertNull(Protocol.parseBatteryLevel(byteArrayOf(101)))
+    assertNull(Protocol.parseBatteryLevel(byteArrayOf(-1)))
+    assertNull(Protocol.parseBatteryLevel(byteArrayOf()))
+    assertNull(Protocol.parseBatteryLevel(null))
+  }
+
   @Test fun familyBBattery() {
     val battery = Replies.battery(reply("01050104005050004B8DCD"))!!
     assertEquals(80, battery.left)
@@ -38,6 +58,16 @@ class RepliesTest {
     assertEquals(NoiseMode.ANC, noise.mode)
     assertEquals(4, noise.scene)
     assertEquals(16, noise.level)
+  }
+
+  @Test fun transparencyReplyWithoutLevel() {
+    // F8Max-style answer: transparency mode, level byte 0 or missing.
+    val zero = Replies.noise(Protocol.parse(Protocol.legacy(0x76, 2, 0, 0))!!)!!
+    assertEquals(NoiseMode.TRANSPARENCY, zero.mode)
+    assertEquals(0, zero.level)
+    val short = Replies.noise(Protocol.parse(Protocol.legacy(0x76, 2))!!)!!
+    assertEquals(NoiseMode.TRANSPARENCY, short.mode)
+    assertEquals(0, short.level)
   }
 
   @Test fun noiseFamilyB() {

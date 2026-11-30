@@ -35,7 +35,7 @@ object Advertisement {
   /** @param raw company-ID bytes followed by the manufacturer payload. */
   fun parseRaw(raw: ByteArray): AdvertInfo? {
     if (raw.size < 6) return null
-    val t = raw.map { it.toInt() and 0xFF }
+    val t = IntArray(raw.size) { raw[it].toInt() and 0xFF }
 
     // Family B ("AN03"): 43 58 57 <company> 01 <product number> <MAC…>.
     if (t.size >= 12 && t[0] == 0x43 && t[1] == 0x58 && t[2] == 0x57) {
@@ -53,14 +53,4 @@ object Advertisement {
     }
     return null
   }
-
-  fun companyIdOf(raw: ByteArray): Int? {
-    if (raw.size < 2) return null
-    return (raw[0].toInt() and 0xFF) or ((raw[1].toInt() and 0xFF) shl 8)
-  }
-
-  fun isKnownCompany(companyId: Int): Boolean =
-    companyId == COMPANY_LEGACY || companyId == COMPANY_AN03
-
-  private fun hex2(value: Int): String = "%02X".format(value and 0xFF)
 }

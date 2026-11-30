@@ -4,8 +4,12 @@ import android.annotation.SuppressLint
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
+import io.github.picuncontrol.ble.SystemBattery
+import io.github.picuncontrol.text.UiText
 import io.github.picuncontrol.ble.PicunConnection.ScanDevice
+import io.github.picuncontrol.data.EqLevels
 import io.github.picuncontrol.data.EqPreset
 import io.github.picuncontrol.data.Prefs
 import io.github.picuncontrol.model.Feature
@@ -64,8 +68,16 @@ data class DeviceValues(
 
 data class AppUiState(
   val connection: PicunConnection.State = PicunConnection.State.Idle,
+  /** Standard Bluetooth Battery Service level, if the device offers it. */
+  val standardBattery: Int? = null,
+  /** Level Android received over the classic audio link (system Bluetooth settings). */
+  val systemBattery: Int? = null,
+  /** Read-only GATT/Device Information snapshot for the diagnostics page. */
+  val analysis: PicunConnection.DeviceAnalysis = PicunConnection.DeviceAnalysis(),
   val scanning: Boolean = false,
   val scanDevices: List<ScanDevice> = emptyList(),
+  /** Catalogue match per scanned address, resolved once per scan update. */
+  val scanModels: Map<String, PicunModel> = emptyMap(),
   val activeAddress: String? = null,
   val advertisedName: String = "",
   val advert: AdvertInfo? = null,
@@ -77,21 +89,42 @@ data class AppUiState(
   val protocolDetected: Boolean = false,
   val probeFailed: Boolean = false,
   val values: DeviceValues = DeviceValues(),
+  /** Gains that will be sent: [eqBase] plus the overall/bass offsets, clamped to ±6 dB. */
   val eqDraft: List<Int> = List(10) { 0 },
+  /** The user's curve without offsets, so sliders never destroy it. */
+  val eqBase: List<Int> = List(10) { 0 },
+  /** Overall level offset in dB (−6…+6). */
+  val eqMaster: Int = 0,
+  /** Bass offset in dB (−6…+6); only used when [eqBassLinked] is false. */
+  val eqBass: Int = 0,
+  val eqBassLinked: Boolean = true,
   val eqDirty: Boolean = false,
   val customPresets: List<EqPreset> = emptyList(),
   val autoApplyGameMode: Boolean = false,
   val adaptiveDetecting: Boolean = false,
+  /**
+   * Transparency level last sent. Shown only when the device's reply does not carry
+   * a level (some models answer 0), and labelled as "last sent" in the UI.
+   */
+  val sentTransparencyLevel: Int? = null,
+  /** ANC level last sent; same purpose as [sentTransparencyLevel]. */
+  val sentAncLevel: Int? = null,
+  /** Head tracking state we asked for and are waiting to see confirmed. */
+  val requestedHeadTracking: Boolean? = null,
+  /** True when the device answered with the opposite of what was requested. */
+  val headTrackingNotApplied: Boolean = false,
   val log: List<PicunConnection.LogEntry> = emptyList(),
   val showAdvanced: Boolean = false,
+  val showSettings: Boolean = false,
   val lastDevice: Pair<String, String>? = null,
   val repositoryLoaded: Boolean = false,
   val demo: Boolean = false,
 ) {
   val isReady: Boolean get() = connection.isReady
-  val title: String
-    get() = values.deviceName ?: model?.displayName ?: advertisedName.ifBlank { "Picun device" }
-  val isFamilyB: Boolean get() = family == Family.B
+  /** Best known name, or null; the UI substitutes a localized placeholder. */
+  val titleOrNull: String?
+    get() = values.deviceName ?: model?.name?.ifBlank { null } ?: model?.bluetoothName?.ifBlank { null }
+      ?: advertisedName.ifBlank { null }
 
   fun has(feature: Feature): Boolean = feature in features
 }
@@ -107,18 +140,22 @@ data class AppUiState(
 class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val prefs = Prefs(app)
   private val connection = PicunConnection(app)
+  private val systemBattery = SystemBattery(app)
+  private var batteryJob: Job? = null
+  private var beepJob: Job? = null
   private var repository = ModelRepository.empty()
 
   private val _state = MutableStateFlow(
     AppUiState(
       lastDevice = prefs.lastDevice(),
       autoApplyGameMode = prefs.autoApplyGameMode,
+      eqBassLinked = prefs.eqBassLinked,
     ),
   )
   val state: StateFlow<AppUiState> = _state.asStateFlow()
 
-  private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
-  val messages: SharedFlow<String> = _messages.asSharedFlow()
+  private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
+  val messages: SharedFlow<UiText> = _messages.asSharedFlow()
 
   private var receivedReply = false
   private var sessionStarted = false
@@ -137,28 +174,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (connectionState) {
           is PicunConnection.State.Ready -> onReady()
           is PicunConnection.State.Reconnecting -> {
-            sessionStarted = false
-            receivedReply = false
-            probeJob?.cancel()
-            adaptiveJob?.cancel()
-            _state.update { it.copy(adaptiveDetecting = false) }
-            _messages.tryEmit("Connection lost — reconnecting (${connectionState.attempt})…")
+            endSession()
+            _messages.tryEmit(UiText.Res(R.string.msg_reconnecting, connectionState.attempt))
           }
           is PicunConnection.State.Failed -> {
-            sessionStarted = false
-            receivedReply = false
-            probeJob?.cancel()
-            adaptiveJob?.cancel()
-            _state.update { it.copy(adaptiveDetecting = false) }
+            endSession()
             _messages.tryEmit(connectionState.message)
           }
-          is PicunConnection.State.Disconnected -> {
-            sessionStarted = false
-            receivedReply = false
-            probeJob?.cancel()
-            adaptiveJob?.cancel()
-            _state.update { it.copy(adaptiveDetecting = false) }
-          }
+          is PicunConnection.State.Disconnected -> endSession()
           else -> Unit
         }
       }
@@ -167,14 +190,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       connection.replies.collect { reply -> handleReply(reply) }
     }
     viewModelScope.launch {
-      connection.devices.collect { devices -> _state.update { it.copy(scanDevices = devices) } }
+      connection.standardBattery.collect { level -> _state.update { it.copy(standardBattery = level) } }
+    }
+    viewModelScope.launch {
+      systemBattery.level.collect { level -> _state.update { it.copy(systemBattery = level) } }
+    }
+    viewModelScope.launch {
+      connection.analysis.collect { analysis -> _state.update { it.copy(analysis = analysis) } }
+    }
+    viewModelScope.launch {
+      connection.devices.collect { devices ->
+        val models = devices.mapNotNull { device -> knownModel(device)?.let { device.address to it } }.toMap()
+        _state.update { it.copy(scanDevices = devices, scanModels = models) }
+      }
     }
     viewModelScope.launch {
       connection.scanning.collect { scanning -> _state.update { it.copy(scanning = scanning) } }
     }
     viewModelScope.launch {
       connection.log.collect { entry ->
-        _state.update { it.copy(log = (listOf(entry) + it.log).take(MAX_LOG_LINES)) }
+        _state.update { st ->
+          val keep = st.log.size.coerceAtMost(MAX_LOG_LINES - 1)
+          val next = ArrayList<PicunConnection.LogEntry>(keep + 1)
+          next += entry
+          next.addAll(st.log.subList(0, keep))
+          st.copy(log = next)
+        }
       }
     }
   }
@@ -187,12 +228,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .bufferedReader().use { it.readText() }
           ModelRepository.parse(text)
         }.getOrElse {
-          _messages.tryEmit("Model database could not be loaded; continuing in unknown-model mode")
+          _messages.tryEmit(UiText.Res(R.string.msg_db_failed))
           ModelRepository.empty()
         }
       }
       repository = repo
-      _state.update { it.copy(repositoryLoaded = true) }
+      _state.update { st ->
+        st.copy(
+          repositoryLoaded = true,
+          scanModels = st.scanDevices.mapNotNull { device -> knownModel(device)?.let { device.address to it } }.toMap(),
+        )
+      }
       // If a device was selected while the catalogue was loading, resolve it now.
       val current = _state.value
       if (current.activeAddress != null && current.model == null) {
@@ -207,7 +253,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun startScan() {
     runCatching { connection.startScan() }
-      .onFailure { _messages.tryEmit("Scan failed: ${it.message ?: "permission denied"}") }
+      .onFailure { _messages.tryEmit(UiText.Res(R.string.msg_scan_failed, it.message?.let(UiText::Raw) ?: UiText.Res(R.string.msg_permission_denied))) }
   }
 
   fun stopScan() = connection.stopScan()
@@ -243,15 +289,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         probeFailed = false,
         values = DeviceValues(),
         eqDraft = List(10) { 0 },
+        eqBase = List(10) { 0 },
+        eqMaster = 0,
+        eqBass = 0,
         eqDirty = false,
         customPresets = prefs.customPresets(device.address),
         adaptiveDetecting = false,
         showAdvanced = false,
+        showSettings = false,
+        sentTransparencyLevel = null,
+        sentAncLevel = null,
+        requestedHeadTracking = null,
+        headTrackingNotApplied = false,
         log = emptyList(),
         demo = false,
       )
     }
     prefs.setLastDevice(device.address, device.name)
+    systemBattery.track(device.address, device.name.ifBlank { model?.bluetoothName })
     val advert = device.advert
     when {
       advert != null -> prefs.setLastProduct(advert.productType, advert.productNumber)
@@ -260,7 +315,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     _state.update { it.copy(lastDevice = device.address to device.name) }
     runCatching { connection.connect(device.address) }
-      .onFailure { _messages.tryEmit("Could not connect: ${it.message ?: "permission denied"}") }
+      .onFailure { _messages.tryEmit(UiText.Res(R.string.msg_connect_failed, it.message?.let(UiText::Raw) ?: UiText.Res(R.string.msg_permission_denied))) }
   }
 
   fun connectLast() {
@@ -278,7 +333,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun reconnect() {
     if (_state.value.demo) {
-      _messages.tryEmit("Demo mode — no real device")
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
       return
     }
     val address = _state.value.activeAddress ?: return
@@ -286,12 +341,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sessionStarted = false
     _state.update { it.copy(probeFailed = false) }
     runCatching { connection.connect(address) }
-      .onFailure { _messages.tryEmit("Could not reconnect: ${it.message ?: "permission denied"}") }
+      .onFailure { _messages.tryEmit(UiText.Res(R.string.msg_reconnect_failed, it.message?.let(UiText::Raw) ?: UiText.Res(R.string.msg_permission_denied))) }
   }
 
   fun disconnect() {
     probeJob?.cancel()
     adaptiveJob?.cancel()
+    batteryJob?.cancel()
+    systemBattery.stop()
     connection.disconnect()
     sessionStarted = false
     _state.update {
@@ -303,11 +360,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         features = emptySet(),
         values = DeviceValues(),
         eqDraft = List(10) { 0 },
+        eqBase = List(10) { 0 },
+        eqMaster = 0,
+        eqBass = 0,
         eqDirty = false,
         protocolDetected = false,
         probeFailed = false,
         adaptiveDetecting = false,
         showAdvanced = false,
+        showSettings = false,
+        sentTransparencyLevel = null,
+        sentAncLevel = null,
+        requestedHeadTracking = null,
+        headTrackingNotApplied = false,
         demo = false,
       )
     }
@@ -317,7 +382,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _state.update { it.copy(showAdvanced = open) }
   }
 
+  fun setSettings(open: Boolean) {
+    _state.update { it.copy(showSettings = open) }
+  }
+
+  /** Forgets the "last device" shortcut on the scan screen. */
+  fun forgetLastDevice() {
+    prefs.forgetLastDevice()
+    _state.update { it.copy(lastDevice = null) }
+    _messages.tryEmit(UiText.Res(R.string.msg_last_forgotten))
+  }
+
+  /** Deletes all locally stored app data (presets, last device, preferences). */
+  fun clearAllData() {
+    prefs.clearAll()
+    _state.update {
+      it.copy(
+        customPresets = emptyList(),
+        lastDevice = null,
+        autoApplyGameMode = false,
+      )
+    }
+    setEqBassLinked(true)
+    _messages.tryEmit(UiText.Res(R.string.msg_data_cleared))
+  }
+
   // ------------------------------------------------------------- session
+
+  /** Transport went away: stop timers and forget transient state that needs a live link. */
+  private fun endSession() {
+    sessionStarted = false
+    receivedReply = false
+    probeJob?.cancel()
+    adaptiveJob?.cancel()
+    batteryJob?.cancel()
+    _state.update { it.copy(adaptiveDetecting = false, values = it.values.copy(beeping = false)) }
+  }
 
   private fun onReady() {
     val st = _state.value
@@ -333,7 +433,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun probeProtocol() {
     probeJob?.cancel()
     _state.update { it.copy(probeFailed = false) }
-    _messages.tryEmit("Detecting protocol…")
+    _messages.tryEmit(UiText.Res(R.string.status_detecting))
     connection.send(Commands.queryGameMode(Family.A))
     probeJob = viewModelScope.launch {
       delay(1_200)
@@ -342,7 +442,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         delay(1_400)
         if (_state.value.family == null) {
           _state.update { it.copy(probeFailed = true) }
-          _messages.tryEmit("Could not identify the protocol. You can retry detection.")
+          _messages.tryEmit(UiText.Res(R.string.msg_detect_failed))
         }
       }
     }
@@ -350,7 +450,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun retryDetection() {
     if (!_state.value.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return
     }
     probeProtocol()
@@ -360,14 +460,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (sessionStarted) return
     sessionStarted = true
     queryAll()
+    startBatteryPolling()
     if (prefs.autoApplyGameMode && _state.value.has(Feature.GAME_MODE)) {
       viewModelScope.launch {
         delay(800)
         if (_state.value.isReady && _state.value.controlsEnabled) {
           val family = _state.value.family ?: return@launch
-          connection.send(Commands.setGameMode(family, true))
+          connection.send(Commands.setGameMode(family, true), coalesce = true)
           delay(400)
-          connection.send(Commands.queryGameMode(family))
+          connection.send(Commands.queryGameMode(family), coalesce = true)
         }
       }
     }
@@ -400,19 +501,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (st.has(Feature.WALLPAPER)) Commands.queryWallpaper(family)?.let(queries::add)
     if (st.has(Feature.PLAY_CONTROLS)) queries += Commands.queryPlayState(family)
     queries += Commands.queryName(family)
-    queries.forEach(connection::send)
+    // Coalesced: pressing refresh repeatedly must not pile up duplicate queries.
+    queries.forEach { connection.send(it, coalesce = true) }
+  }
+
+  /**
+   * Keeps the battery current, like vendor apps do: the earbuds' own reply,
+   * the standard Battery Service and Android's value are refreshed every minute.
+   */
+  private fun startBatteryPolling() {
+    batteryJob?.cancel()
+    batteryJob = viewModelScope.launch {
+      while (true) {
+        delay(BATTERY_POLL_MS)
+        val st = _state.value
+        val family = st.family ?: continue
+        if (!st.isReady || st.demo) continue
+        if (st.has(Feature.BATTERY)) connection.send(Commands.queryBattery(family), coalesce = true)
+        connection.requestStandardBattery()
+        systemBattery.refresh()
+      }
+    }
   }
 
   fun refresh() {
     if (_state.value.demo) {
-      _messages.tryEmit("Demo mode — no real device")
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
       return
     }
     if (!_state.value.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return
     }
     queryAll()
+    connection.requestStandardBattery()
+    systemBattery.refresh()
   }
 
   // ------------------------------------------------------------- replies
@@ -444,7 +567,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _state.update {
       it.copy(family = family, features = features, protocolDetected = true)
     }
-    _messages.tryEmit("Protocol: Family ${family.name}")
+    _messages.tryEmit(UiText.Res(R.string.msg_protocol_family, family.name))
   }
 
   private fun handleFamilyA(reply: Reply) {
@@ -462,7 +585,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       "92" -> Replies.lightMode(reply)?.let { v -> update { it.copy(lightMode = v) } }
       "93" -> Replies.heating(reply)?.let { v -> update { it.copy(heating = v) } }
       "83" -> Replies.onOff(reply)?.let { on -> update { it.copy(somatosensory = on) } }
-      "7D" -> Replies.onOff(reply)?.let { on -> update { it.copy(headTracking = on) } }
+      // A 0x6F reply acknowledges the find-my-headphones command.
+      "6F" -> _messages.tryEmit(UiText.Res(R.string.msg_find_ack))
+      // Some firmware acknowledges recentering with its own 0x7E reply.
+      "7E" -> _messages.tryEmit(UiText.Res(R.string.msg_recenter_ack))
+      "7D" -> Replies.onOff(reply)?.let { on ->
+        _state.update { st ->
+          val requested = st.requestedHeadTracking
+          st.copy(
+            values = st.values.copy(headTracking = on),
+            requestedHeadTracking = null,
+            // Only flag a mismatch for a reply to our own change, not for plain queries.
+            headTrackingNotApplied = if (requested != null) requested != on else st.headTrackingNotApplied && !on,
+          )
+        }
+      }
       "98" -> Replies.touchControls(reply)?.let { v -> update { it.copy(touchControls = v) } }
       "99" -> Replies.onOff(reply)?.let { on -> update { it.copy(wearDetection = on) } }
       "9A" -> Replies.onOff(reply)?.let { on -> update { it.copy(windproof = on) } }
@@ -480,7 +617,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       "72" -> Replies.playState(reply)?.let { playing -> update { it.copy(playState = playing) } }
       "71" -> Replies.name(reply)?.let { name ->
         val address = _state.value.activeAddress
-        if (address != null) prefs.setLastDevice(address, name)
+        if (address != null) {
+          prefs.setLastDevice(address, name)
+          systemBattery.track(address, name)
+        }
         _state.update {
           it.copy(
             values = it.values.copy(deviceName = name),
@@ -530,13 +670,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun applyEq(reply: Reply) {
     val eq = Replies.eq(reply, _state.value.model?.isDevicePresetModel == true) ?: return
     _state.update { st ->
+      val disabledZeros = !eq.enabled && eq.gains.all { it == 0 }
+      val keepLocal = st.eqDirty || disabledZeros || eq.gains == st.eqDraft
       st.copy(
         values = st.values.copy(
           eqEnabled = eq.enabled,
           eqGains = eq.gains,
           eqPresetId = eq.presetId,
         ),
-        eqDraft = if (st.eqDirty) st.eqDraft else eq.gains,
+        // A reply that differs from what we would send is an external change (or the
+        // first read): adopt it as the new curve and reset the offsets.
+        // Disabling EQ is sent as all-zero gains; keep the user's curve for re-enabling.
+        eqDraft = if (st.eqDirty || disabledZeros) st.eqDraft else eq.gains,
+        eqBase = if (keepLocal) st.eqBase else eq.gains,
+        eqMaster = if (keepLocal) st.eqMaster else 0,
+        eqBass = if (keepLocal) st.eqBass else 0,
       )
     }
   }
@@ -548,7 +696,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       delay(10_000)
       _state.update { it.copy(adaptiveDetecting = false) }
       val family = _state.value.family ?: return@launch
-      if (_state.value.isReady) connection.send(Commands.queryNoise(family))
+      if (_state.value.isReady) connection.send(Commands.queryNoise(family), coalesce = true)
     }
   }
 
@@ -557,20 +705,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun familyForWrite(): Family? {
     val st = _state.value
     if (st.demo) {
-      _messages.tryEmit("Demo mode — no real device")
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
       return null
     }
     if (!st.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return null
     }
     if (!st.controlsEnabled) {
-      _messages.tryEmit("Controls are locked for unknown models. Enable experimental controls below.")
+      _messages.tryEmit(UiText.Res(R.string.msg_controls_locked))
       return null
     }
     val family = st.family
     if (family == null) {
-      _messages.tryEmit("Protocol not detected yet")
+      _messages.tryEmit(UiText.Res(R.string.msg_protocol_pending))
       return null
     }
     return family
@@ -578,14 +726,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun sendCommand(cmd: ByteArray?, refresh: ByteArray? = null, refreshDelay: Long = 400) {
     if (cmd == null) {
-      _messages.tryEmit("This device does not support that control")
+      _messages.tryEmit(UiText.Res(R.string.msg_unsupported))
       return
     }
-    connection.send(cmd)
+    // Settings and queries are idempotent, so identical packets still waiting are merged.
+    connection.send(cmd, coalesce = true)
     if (refresh != null) {
       viewModelScope.launch {
         delay(refreshDelay)
-        if (_state.value.isReady) connection.send(refresh)
+        if (_state.value.isReady) connection.send(refresh, coalesce = true)
       }
     }
   }
@@ -601,7 +750,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val level = when (mode) {
       NoiseMode.OFF -> 0
       NoiseMode.ANC ->
-        if (current?.mode == NoiseMode.ANC) current.level.takeIf { it in 1..16 } ?: 14 else 14
+        (if (current?.mode == NoiseMode.ANC) current.level.takeIf { it in 1..16 } else null)
+          ?: _state.value.sentAncLevel ?: 14
       NoiseMode.TRANSPARENCY ->
         if (current?.mode == NoiseMode.TRANSPARENCY) {
           current.level.takeIf { it in listOf(2, 8, 14) } ?: 8
@@ -610,12 +760,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     val scene = if (family == Family.A && mode == NoiseMode.ANC) (current?.scene ?: 0) else 0
+    if (mode == NoiseMode.TRANSPARENCY) {
+      // Keep the user's previous choice when the device does not report one.
+      val reported = current?.level?.takeIf { current.mode == NoiseMode.TRANSPARENCY && it in listOf(2, 8, 14) }
+      val chosen = reported ?: _state.value.sentTransparencyLevel ?: level
+      _state.update { it.copy(sentTransparencyLevel = chosen) }
+      sendCommand(Commands.setNoise(family, mode, chosen, scene), Commands.queryNoise(family))
+      return
+    }
+    if (mode == NoiseMode.ANC) _state.update { it.copy(sentAncLevel = level) }
     sendCommand(Commands.setNoise(family, mode, level, scene), Commands.queryNoise(family))
   }
 
   fun setAncLevel(level: Int) {
     val family = familyForWrite() ?: return
     val safe = level.coerceIn(1, 16)
+    _state.update { it.copy(sentAncLevel = safe) }
     val scene = if (family == Family.A) (_state.value.values.noise?.scene ?: 0) else 0
     sendCommand(Commands.setNoise(family, NoiseMode.ANC, safe, scene), Commands.queryNoise(family))
   }
@@ -623,6 +783,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setTransparencyLevel(level: Int) {
     val family = familyForWrite() ?: return
     val safe = level.coerceIn(1, 16)
+    _state.update { it.copy(sentTransparencyLevel = safe) }
     sendCommand(Commands.setNoise(family, NoiseMode.TRANSPARENCY, safe, 0), Commands.queryNoise(family))
   }
 
@@ -647,9 +808,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun updateEqBand(index: Int, gain: Int) {
     if (index !in 0..9) return
     _state.update {
-      val next = it.eqDraft.toMutableList()
-      next[index] = gain.coerceIn(-6, 6)
-      it.copy(eqDraft = next, eqDirty = true)
+      val base = it.eqBase.toMutableList()
+      base[index] = EqLevels.baseFor(index, gain, it.eqMaster, it.eqBass, it.eqBassLinked)
+      it.withEq(base = base).copy(eqDirty = true)
     }
   }
 
@@ -666,30 +827,65 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun applyEqPreset(preset: EqPreset) {
     val family = familyForWrite() ?: return
     val gains = preset.normalized().gains
-    _state.update { it.copy(eqDraft = gains, eqDirty = false) }
+    _state.update { it.withEq(base = gains, master = 0, bass = 0).copy(eqDirty = false) }
     sendCommand(
       Commands.setEq(family, true, gains.toIntArray()),
       Commands.queryEq(family),
     )
   }
 
+  /** Overall level slider: shifts every band (and the bass too while linked). */
+  fun setEqMaster(db: Int) {
+    _state.update { it.withEq(master = db.coerceIn(EqLevels.MIN, EqLevels.MAX)).copy(eqDirty = true) }
+  }
+
+  /** Bass slider; ignored while the bass is linked to the overall level. */
+  fun setEqBass(db: Int) {
+    if (_state.value.eqBassLinked) return
+    _state.update { it.withEq(bass = db.coerceIn(EqLevels.MIN, EqLevels.MAX)).copy(eqDirty = true) }
+  }
+
+  fun setEqBassLinked(linked: Boolean) {
+    prefs.eqBassLinked = linked
+    _state.update { st ->
+      // Unlinking starts the bass where the linked bass was, so nothing jumps.
+      val bass = if (!linked && st.eqBassLinked) st.eqMaster else st.eqBass
+      val next = st.withEq(bass = bass, linked = linked)
+      next.copy(eqDirty = st.eqDirty || next.eqDraft != st.eqDraft)
+    }
+  }
+
+  private fun AppUiState.withEq(
+    base: List<Int> = eqBase,
+    master: Int = eqMaster,
+    bass: Int = eqBass,
+    linked: Boolean = eqBassLinked,
+  ): AppUiState = copy(
+    eqBase = base,
+    eqMaster = master,
+    eqBass = bass,
+    eqBassLinked = linked,
+    eqDraft = EqLevels.effective(base, master, bass, linked),
+  )
+
   fun saveCustomPreset(name: String) {
     val address = _state.value.activeAddress ?: return
     val clean = name.trim()
     if (clean.isEmpty()) {
-      _messages.tryEmit("Preset name is empty")
+      _messages.tryEmit(UiText.Res(R.string.msg_preset_empty))
       return
     }
     val preset = EqPreset(clean.take(24), _state.value.eqDraft).normalized()
     prefs.saveCustomPreset(address, preset)
     _state.update { it.copy(customPresets = prefs.customPresets(address)) }
-    _messages.tryEmit("Saved preset \"${preset.name}\"")
+    _messages.tryEmit(UiText.Res(R.string.msg_preset_saved, preset.name))
   }
 
   fun deleteCustomPreset(name: String) {
     val address = _state.value.activeAddress ?: return
     prefs.deleteCustomPreset(address, name)
     _state.update { it.copy(customPresets = prefs.customPresets(address)) }
+    _messages.tryEmit(UiText.Res(R.string.msg_preset_deleted, name))
   }
 
   fun setVolume(value: Int) {
@@ -749,9 +945,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sendCommand(Commands.setHeadTracking(family, on), Commands.queryHeadTracking(family))
   }
 
+  /**
+   * Spatial audio the way vendor apps present it: off, fixed, or head-tracked.
+   * Head tracking only makes sense with spatial audio on, so spatial audio is switched
+   * first and head tracking a moment later; both are then read back from the device.
+   */
+  fun setSpatialMode(mode: Int) {
+    val family = familyForWrite() ?: return
+    val spatialOn = mode != 0
+    val headOn = mode == 2
+    val head = Commands.setHeadTracking(family, headOn)
+    _state.update { it.copy(requestedHeadTracking = if (head != null) headOn else null, headTrackingNotApplied = false) }
+    connection.send(Commands.setSpatial(family, spatialOn), coalesce = true)
+    viewModelScope.launch {
+      delay(SPATIAL_STEP_MS)
+      if (!_state.value.isReady) return@launch
+      if (head != null) connection.send(head, coalesce = true)
+      delay(SPATIAL_STEP_MS)
+      if (!_state.value.isReady) return@launch
+      connection.send(Commands.querySpatial(family), coalesce = true)
+      Commands.queryHeadTracking(family)?.let { connection.send(it, coalesce = true) }
+    }
+  }
+
   fun resetHeadTracking() {
     val family = familyForWrite() ?: return
-    sendCommand(Commands.resetHeadTracking(family), Commands.queryHeadTracking(family))
+    val cmd = Commands.resetHeadTracking(family)
+    sendCommand(cmd, Commands.queryHeadTracking(family))
+    // Recentering has no visible state; confirm that it was sent.
+    if (cmd != null) _messages.tryEmit(UiText.Res(R.string.msg_recentered))
   }
 
   fun setTouchControls(mode: Int) {
@@ -784,10 +1006,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sendCommand(Commands.setSleep(family, on), Commands.querySleep(family))
   }
 
+  /**
+   * Find-my-headphones. The protocol has no "is beeping" state, so the UI only shows
+   * that the command was sent, for a limited time, and never blocks a retry.
+   */
   fun beep(on: Boolean) {
     val family = familyForWrite() ?: return
     connection.send(Commands.beep(family, on))
+    beepJob?.cancel()
     update { it.copy(beeping = on) }
+    if (on) {
+      _messages.tryEmit(UiText.Res(R.string.msg_find_sent))
+      beepJob = viewModelScope.launch {
+        delay(BEEP_HINT_MS)
+        update { it.copy(beeping = false) }
+      }
+    }
   }
 
   fun playPause() {
@@ -796,7 +1030,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     connection.send(if (playing == true) Commands.pause(family) else Commands.play(family))
     viewModelScope.launch {
       delay(500)
-      if (_state.value.isReady) connection.send(Commands.queryPlayState(family))
+      if (_state.value.isReady) connection.send(Commands.queryPlayState(family), coalesce = true)
     }
   }
 
@@ -814,52 +1048,70 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val family = familyForWrite() ?: return
     val clean = name.trim()
     if (clean.length !in 1..15) {
-      _messages.tryEmit("Name must be 1–15 characters")
+      _messages.tryEmit(UiText.Res(R.string.msg_name_length))
       return
     }
     if (clean.any { it.code !in 0x20..0x7E }) {
-      _messages.tryEmit("Use plain ASCII characters for the Bluetooth name")
+      _messages.tryEmit(UiText.Res(R.string.msg_name_ascii))
       return
     }
     connection.send(Commands.rename(family, clean))
-    _messages.tryEmit("Rename sent")
+    _messages.tryEmit(UiText.Res(R.string.msg_rename_sent))
     viewModelScope.launch {
       delay(600)
-      if (_state.value.isReady) connection.send(Commands.queryName(family))
+      if (_state.value.isReady) connection.send(Commands.queryName(family), coalesce = true)
     }
   }
 
   fun factoryReset() {
     val family = familyForWrite() ?: return
     connection.send(Commands.factoryReset(family))
-    _messages.tryEmit("Factory reset command sent")
+    _messages.tryEmit(UiText.Res(R.string.msg_reset_sent))
   }
 
   fun clearPairing() {
     val family = familyForWrite() ?: return
     connection.send(Commands.clearPairing(family))
-    _messages.tryEmit("Pairing-clear command sent")
+    _messages.tryEmit(UiText.Res(R.string.msg_pairing_sent))
   }
 
   fun setAutoApplyGameMode(enabled: Boolean) {
     prefs.autoApplyGameMode = enabled
     _state.update { it.copy(autoApplyGameMode = enabled) }
     if (enabled) {
-      _messages.tryEmit("Low latency will be switched on after every connect")
+      _messages.tryEmit(UiText.Res(R.string.msg_auto_game))
     }
+  }
+
+  /** Read-only device analysis (services + Device Information). Writes nothing. */
+  fun analyzeDevice() {
+    if (_state.value.demo) {
+      _messages.tryEmit(UiText.Res(R.string.msg_demo))
+      return
+    }
+    if (!_state.value.isReady) {
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
+      return
+    }
+    connection.analyzeDevice()
   }
 
   /** Read-only diagnostics: sends a query even for features the catalogue hides. */
   fun experimentalQuery(cmd: ByteArray?) {
     if (!_state.value.isReady) {
-      _messages.tryEmit("Not connected")
+      _messages.tryEmit(UiText.Res(R.string.conn_not_connected))
       return
     }
     if (cmd == null) {
-      _messages.tryEmit("This query has no Family B variant")
+      _messages.tryEmit(UiText.Res(R.string.msg_no_family_b))
       return
     }
     connection.send(cmd)
+  }
+
+  /** Lets the UI surface a transient confirmation (e.g. "Log copied"). */
+  fun showMessage(text: UiText) {
+    _messages.tryEmit(text)
   }
 
   fun clearLog() {
@@ -876,7 +1128,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         features = Features.unknown(family),
       )
     }
-    _messages.tryEmit("Experimental controls enabled for this device")
+    _messages.tryEmit(UiText.Res(R.string.msg_experimental_on))
   }
 
   /**
@@ -935,6 +1187,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           probeFailed = false,
           values = values,
           eqDraft = gains,
+          eqBase = gains,
           eqDirty = false,
           customPresets = listOf(EqPreset("My bass", listOf(6, 5, 3, 1, 0, -1, 0, 1, 2, 2))),
           autoApplyGameMode = false,
@@ -942,9 +1195,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           log = listOf(
             PicunConnection.LogEntry(PicunConnection.LogDirection.RX, "FCFA04740150014B2F"),
             PicunConnection.LogEntry(PicunConnection.LogDirection.TX, "FCFA00741D"),
-            PicunConnection.LogEntry(PicunConnection.LogDirection.INFO, "", "Ready"),
+            PicunConnection.LogEntry(PicunConnection.LogDirection.INFO, "", UiText.Res(R.string.ble_ready)),
           ),
           showAdvanced = false,
+        showSettings = false,
+        sentTransparencyLevel = null,
+        sentAncLevel = null,
+        requestedHeadTracking = null,
+        headTrackingNotApplied = false,
           demo = true,
         )
       }
@@ -966,12 +1224,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   override fun onCleared() {
+    systemBattery.stop()
     connection.close()
     super.onCleared()
   }
 
   private companion object {
     const val MAX_LOG_LINES = 300
+    const val BATTERY_POLL_MS = 60_000L
+    const val SPATIAL_STEP_MS = 350L
+    const val BEEP_HINT_MS = 15_000L
   }
 }
 

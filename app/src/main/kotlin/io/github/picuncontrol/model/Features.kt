@@ -3,30 +3,30 @@ package io.github.picuncontrol.model
 import io.github.picuncontrol.protocol.Protocol.Family
 
 /** A control surface the app can show for a device. */
-enum class Feature(val label: String, val familyAOnly: Boolean = false) {
-  BATTERY("Battery"),
-  VOLUME("Volume"),
-  PLAY_CONTROLS("Playback"),
-  GAME_MODE("Low latency"),
-  ANC("Noise control"),
-  EQ("Equalizer"),
-  SPATIAL("Spatial audio"),
-  FIND_MY_BUDS("Find my earbuds"),
-  LANGUAGE("Prompt language"),
-  MIC_MODE("Mic mode", familyAOnly = true),
-  VOLUME_LIMIT("Volume limit", familyAOnly = true),
-  LEAK_MODE("Sound mode", familyAOnly = true),
-  LIGHT("RGB light", familyAOnly = true),
-  HEATING("Heating", familyAOnly = true),
-  SOMATOSENSORY("Motion control", familyAOnly = true),
-  HEAD_TRACKING("Head tracking", familyAOnly = true),
-  TOUCH("Touch controls", familyAOnly = true),
-  WEAR("Wear detection", familyAOnly = true),
-  WINDPROOF("Wind noise reduction", familyAOnly = true),
-  LDAC("LDAC", familyAOnly = true),
-  BASS_BOOST("Bass boost", familyAOnly = true),
-  SLEEP("Sleep mode", familyAOnly = true),
-  WALLPAPER("Wallpaper", familyAOnly = true),
+enum class Feature(val familyAOnly: Boolean = false) {
+  BATTERY,
+  VOLUME,
+  PLAY_CONTROLS,
+  GAME_MODE,
+  ANC,
+  EQ,
+  SPATIAL,
+  FIND_MY_BUDS,
+  LANGUAGE,
+  MIC_MODE(familyAOnly = true),
+  VOLUME_LIMIT(familyAOnly = true),
+  LEAK_MODE(familyAOnly = true),
+  LIGHT(familyAOnly = true),
+  HEATING(familyAOnly = true),
+  SOMATOSENSORY(familyAOnly = true),
+  HEAD_TRACKING(familyAOnly = true),
+  TOUCH(familyAOnly = true),
+  WEAR(familyAOnly = true),
+  WINDPROOF(familyAOnly = true),
+  LDAC(familyAOnly = true),
+  BASS_BOOST(familyAOnly = true),
+  SLEEP(familyAOnly = true),
+  WALLPAPER(familyAOnly = true),
 }
 
 /**
@@ -94,29 +94,4 @@ object Features {
 
   fun filterForFamily(features: Set<Feature>, family: Family): Set<Feature> =
     if (family == Family.B) features.filterNot { it.familyAOnly }.toSet() else features
-
-  /** Features whose state is fetched on connect. */
-  val QUERY_ON_CONNECT: Set<Feature> = setOf(
-    Feature.BATTERY,
-    Feature.VOLUME,
-    Feature.GAME_MODE,
-    Feature.ANC,
-    Feature.EQ,
-    Feature.SPATIAL,
-    Feature.LANGUAGE,
-    Feature.MIC_MODE,
-    Feature.VOLUME_LIMIT,
-    Feature.LEAK_MODE,
-    Feature.LIGHT,
-    Feature.HEATING,
-    Feature.SOMATOSENSORY,
-    Feature.HEAD_TRACKING,
-    Feature.TOUCH,
-    Feature.WEAR,
-    Feature.WINDPROOF,
-    Feature.LDAC,
-    Feature.BASS_BOOST,
-    Feature.SLEEP,
-    Feature.WALLPAPER,
-  )
 }

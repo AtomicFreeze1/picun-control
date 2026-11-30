@@ -1,66 +1,68 @@
 package io.github.picuncontrol.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.BluetoothSearching
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
-import io.github.picuncontrol.protocol.Replies
+import io.github.picuncontrol.text.asString
+import io.github.picuncontrol.ui.theme.Glass
 
+/** Glass card with an optional symbol badge, title, subtitle and trailing slot. */
 @Composable
 fun SectionCard(
   title: String,
   subtitle: String? = null,
+  icon: ImageVector? = null,
+  iconColor: Color = Glass.colors.accent,
+  tint: Color? = null,
   trailing: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  ElevatedCard(
-    modifier = Modifier.fillMaxWidth(),
-    colors = CardDefaults.elevatedCardColors(),
-  ) {
-    Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-          if (subtitle != null) {
-            Text(
-              subtitle,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-        trailing?.invoke()
+  val g = Glass.colors
+  GlassPanel(tint = tint) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      if (icon != null) {
+        IconBadge(icon, iconColor)
+        Spacer(Modifier.width(12.dp))
       }
-      content()
+      Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
+        if (subtitle != null) {
+          Text(subtitle, style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        }
+      }
+      trailing?.invoke()
     }
+    content()
   }
 }
 
@@ -72,6 +74,7 @@ fun SwitchRow(
   enabled: Boolean = true,
   onCheckedChange: (Boolean) -> Unit,
 ) {
+  val g = Glass.colors
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -80,20 +83,17 @@ fun SwitchRow(
         enabled = enabled,
         role = Role.Switch,
         onValueChange = onCheckedChange,
-      ),
+      )
+      .padding(vertical = 2.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.bodyLarge)
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+      Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) g.textPrimary else g.textSecondary)
       if (description != null) {
-        Text(
-          description,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Text(description, style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
       }
     }
-    Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    GlassSwitch(checked = checked, enabled = enabled, onCheckedChange = null)
   }
 }
 
@@ -103,61 +103,45 @@ fun ChoiceRow(
   selected: Int?,
   enabled: Boolean = true,
   onSelect: (Int) -> Unit,
-) {
-  SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-    labels.forEachIndexed { index, label ->
-      SegmentedButton(
-        selected = selected == index,
-        onClick = { onSelect(index) },
-        enabled = enabled,
-        shape = SegmentedButtonDefaults.itemShape(index = index, count = labels.size),
-      ) {
-        Text(label, maxLines = 1)
+) = GlassSegmented(labels, selected, enabled, onSelect)
+
+/**
+ * Battery like vendor apps show it: one ring for over-ear headphones, left/right
+ * rings for earbuds. The earbuds' own reply comes first; the standard Battery
+ * Service and Android's own value fill in when the reply has nothing, and
+ * Android's value is shown underneath as a cross-check.
+ */
+@Composable
+fun BatterySummary(state: AppUiState) {
+  val g = Glass.colors
+  val battery = state.values.battery
+  val fallback = state.standardBattery ?: state.systemBattery
+  val singleLabel = stringResource(R.string.battery_single)
+  val single = state.model?.isOverEar == true || (battery?.hasAny != true && fallback != null)
+  Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    when {
+      single -> {
+        val level = battery?.left ?: battery?.right ?: fallback
+        if (level == null) {
+          Text(stringResource(R.string.battery_not_reported), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
+        } else {
+          BatteryRing(singleLabel, level, singleBattery = true)
+        }
       }
+      battery != null && battery.hasAny -> Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+      ) {
+        BatteryRing(stringResource(R.string.battery_left), battery.left)
+        BatteryRing(stringResource(R.string.battery_right), battery.right)
+      }
+      else -> Text(stringResource(R.string.battery_not_reported), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
     }
-  }
-}
-
-@Composable
-fun ToggleRow(
-  title: String,
-  description: String? = null,
-  checked: Boolean,
-  enabled: Boolean = true,
-  onCheckedChange: (Boolean) -> Unit,
-) = SwitchRow(title, description, checked, enabled, onCheckedChange)
-
-@Composable
-fun BatteryLine(label: String, percent: Int) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-      label,
-      style = MaterialTheme.typography.labelMedium,
-      modifier = Modifier.width(30.dp),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    LinearProgressIndicator(
-      progress = { (percent.coerceIn(0, 100)) / 100f },
-      modifier = Modifier.weight(1f).height(8.dp),
-    )
-    Spacer(Modifier.width(8.dp))
-    Text("$percent%", style = MaterialTheme.typography.labelMedium)
-  }
-}
-
-@Composable
-fun BatterySummary(battery: Replies.Battery?) {
-  if (battery == null || !battery.hasAny) {
-    Text(
-      "Battery: unknown",
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    return
-  }
-  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    battery.left?.let { BatteryLine("L", it) }
-    battery.right?.let { BatteryLine("R", it) }
+    val system = state.systemBattery
+    if (system != null) {
+      Spacer(Modifier.size(8.dp))
+      InfoText(stringResource(R.string.battery_android, stringResource(R.string.percent_value, system)))
+    }
   }
 }
 
@@ -167,53 +151,132 @@ fun ConnectionBanner(
   onRetry: () -> Unit,
 ) {
   if (connection is PicunConnection.State.Ready) return
+  val g = Glass.colors
   val text = when (connection) {
-    is PicunConnection.State.Idle -> "Not connected"
-    is PicunConnection.State.Connecting -> "Connecting…"
-    is PicunConnection.State.Discovering -> "Setting up the control channel…"
-    is PicunConnection.State.Reconnecting -> "Connection lost. Reconnecting (attempt ${connection.attempt})…"
-    is PicunConnection.State.Disconnected -> connection.reason ?: "Disconnected"
-    is PicunConnection.State.Failed -> connection.message
+    is PicunConnection.State.Idle -> stringResource(R.string.conn_not_connected)
+    is PicunConnection.State.Connecting -> stringResource(R.string.conn_connecting)
+    is PicunConnection.State.Discovering -> stringResource(R.string.conn_setting_up)
+    is PicunConnection.State.Reconnecting -> stringResource(R.string.conn_reconnecting, connection.attempt)
+    is PicunConnection.State.Disconnected -> connection.reason?.asString() ?: stringResource(R.string.conn_disconnected)
+    is PicunConnection.State.Failed -> connection.message.asString()
     is PicunConnection.State.Ready -> ""
   }
   val busy = connection is PicunConnection.State.Connecting ||
     connection is PicunConnection.State.Discovering ||
     connection is PicunConnection.State.Reconnecting
-  val failed = connection is PicunConnection.State.Failed ||
-    connection is PicunConnection.State.Disconnected
-  val container = if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
-  val content = if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+  val tint = if (busy) g.accent.copy(alpha = 0.16f) else g.red.copy(alpha = 0.16f)
 
-  ElevatedCard(
-    modifier = Modifier.fillMaxWidth(),
-    colors = CardDefaults.elevatedCardColors(containerColor = container),
-  ) {
-    Row(
-      modifier = Modifier.padding(16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      if (busy) {
-        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+  GlassPanel(tint = tint) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+        if (busy) {
+          CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = g.accent)
+        } else {
+          IconBadge(Icons.Rounded.LinkOff, g.red)
+        }
       }
+      Spacer(Modifier.width(12.dp))
       Text(
         text,
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.bodyMedium,
-        color = content,
+        color = g.textPrimary,
       )
       if (!busy) {
-        Button(onClick = onRetry) { Text("Reconnect") }
+        Spacer(Modifier.width(8.dp))
+        GlassButton(
+          stringResource(R.string.action_reconnect),
+          onClick = onRetry,
+          style = GlassButtonStyle.Filled,
+          compact = true,
+          icon = Icons.AutoMirrored.Rounded.BluetoothSearching,
+        )
       }
     }
   }
 }
 
 @Composable
-fun InfoText(text: String) {
+fun InfoText(text: String, modifier: Modifier = Modifier) {
   Text(
     text,
     style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    color = Glass.colors.textSecondary,
+    modifier = modifier,
   )
 }
+
+/** Floating glass toast used as snackbar. */
+@Composable
+fun GlassToast(message: String) {
+  val g = Glass.colors
+  Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+    Text(
+      message,
+      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+      color = g.textPrimary,
+      modifier = Modifier
+        .widthIn(max = 520.dp)
+        .glass(g, RoundedCornerShape(22.dp), tint = g.dialog.copy(alpha = if (g.isDark) 0.75f else 0.6f))
+        .padding(horizontal = 18.dp, vertical = 14.dp),
+    )
+  }
+}
+
+/** Alert dialog in the app's rounded, softly tinted style. */
+@Composable
+fun GlassAlert(
+  title: String,
+  onDismiss: () -> Unit,
+  confirmLabel: String,
+  onConfirm: () -> Unit,
+  destructive: Boolean = false,
+  confirmEnabled: Boolean = true,
+  dismissLabel: String? = stringResource(R.string.action_cancel),
+  body: @Composable () -> Unit,
+) {
+  val g = Glass.colors
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    containerColor = g.dialog,
+    shape = RoundedCornerShape(30.dp),
+    titleContentColor = g.textPrimary,
+    textContentColor = g.textSecondary,
+    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+    text = body,
+    confirmButton = {
+      TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+        Text(
+          confirmLabel,
+          style = MaterialTheme.typography.labelLarge,
+          color = when {
+            !confirmEnabled -> g.textTertiary
+            destructive -> g.red
+            else -> g.accent
+          },
+        )
+      }
+    },
+    dismissButton = dismissLabel?.let {
+      {
+        TextButton(onClick = onDismiss) {
+          Text(it, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal), color = g.accent)
+        }
+      }
+    },
+  )
+}
+
+/** Icon + text helper for inline status rows. */
+@Composable
+fun IconLine(icon: ImageVector, text: String, color: Color = Glass.colors.textSecondary) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+    Spacer(Modifier.width(6.dp))
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+  }
+}
+
+/** Device name for headings, with a localized placeholder when nothing is known yet. */
+@Composable
+fun AppUiState.displayTitle(): String = titleOrNull ?: stringResource(R.string.default_device_name)

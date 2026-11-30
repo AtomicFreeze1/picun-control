@@ -16,8 +16,11 @@ crash reporting. The model catalogue is bundled in the APK.
 
 - **Low latency / game mode** — the first feature confirmed on real hardware (ANC-05Max).
 - **Noise control** — off, ANC and transparency, with family-A strength levels and adaptive ANC.
-- **10-band equalizer** — 31 Hz…16 kHz, −6…+6 dB, built-in and locally saved presets.
-- **Battery** — left/right percentages when the earbuds report them.
+- **10-band equalizer** — 31 Hz…16 kHz, −6…+6 dB, built-in and locally saved presets, overall
+  level and bass sliders (bass linked to the overall level or independent).
+- **Battery** — one ring for over-ear headphones, left/right for earbuds; refreshed every minute.
+  Sources: the earbuds' own reply, the standard Bluetooth Battery Service (if offered) and the level
+  Android receives over the audio link, shown as a cross-check.
 - **Volume**, play/pause/next/previous, spatial audio, prompt language.
 - **Find my earbuds**, mic mode, volume limit, leak-proof sound mode.
 - **Model-specific extras** — RGB light, heating, head tracking, touch controls, wear detection,
@@ -28,6 +31,22 @@ crash reporting. The model catalogue is bundled in the APK.
   command, so users can map new models and report results.
 - **Safety** — every incoming packet is length- and CRC-validated; destructive commands (rename,
   clear pairing, factory reset) are behind explicit confirmation dialogs.
+
+## Languages
+
+English, German, Danish, French, Russian and Arabic (right-to-left). The app follows the system
+language; on Android 13+ it can also be set per app in the system settings. All user-visible text,
+including connection errors and the diagnostics log notes, lives in `res/values*/strings.xml`.
+
+## Design
+
+A frosted-glass ("liquid glass") interface written in plain Compose, without extra UI libraries:
+translucent cards with a bevelled rim over a slowly drifting colour backdrop, top bars that blur
+the content scrolling underneath (real backdrop blur on Android 12+, tinted fallback below),
+control-centre style quick tiles, battery rings, an EQ response curve, and system-style
+switches, segmented controls and sliders. Light and dark themes follow the system; the backdrop
+stays still when system animations are switched off. The kit lives in `ui/Glass.kt`, colours and
+type in `ui/theme/`.
 
 ## Supported hardware
 
@@ -44,7 +63,8 @@ longer show it. The BLE service is still there.
 ## Install
 
 - **APK:** build it yourself with the instructions below (debug or release).
-- **F-Droid:** metadata is included under `fastlane/`; publication is pending.
+- **F-Droid:** store texts and screenshots are under `fastlane/`, the build recipe for the
+  `fdroiddata` merge request is `fdroid/io.github.picuncontrol.yml`; publication is pending.
 
 ## Build
 
@@ -57,6 +77,40 @@ Requirements: JDK 17+, Android SDK with API 37.
 
 No `local.properties` is committed; point `sdk.dir` at your Android SDK.
 
+### Release signing
+
+F-Droid builds the app from source and signs it with its own key, so the repository contains
+no signing setup that F-Droid needs. For your own releases (for example APKs attached to GitHub
+releases, or reproducible builds that F-Droid ships with your signature) use one fixed key:
+
+1. Create the key once, on your own computer (keep the file and passwords private and backed up;
+   if the key is lost, installed copies can no longer be updated):
+
+   ```bash
+   keytool -genkeypair -v -keystore picun-control-release.jks -storetype PKCS12 \
+     -alias picun-control -keyalg RSA -keysize 4096 -validity 10950
+   ```
+
+2. Put the file in the project root and create `keystore.properties` next to it:
+
+   ```properties
+   storeFile=picun-control-release.jks
+   storePassword=<your store password>
+   keyAlias=picun-control
+   keyPassword=<your key password>
+   ```
+
+   Both files are listed in `.gitignore` and must never be committed.
+
+3. Build: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+
+Without `keystore.properties` the release build stays unsigned (as F-Droid expects). The key's
+SHA-256 fingerprint for F-Droid's `AllowedAPKSigningKeys` is shown by
+`keytool -list -v -keystore picun-control-release.jks` (lower case, without colons).
+
+Switching an installed copy between differently signed builds (test APK, your key, F-Droid)
+requires uninstalling once; Android refuses updates signed with a different key.
+
 ## How it works
 
 ```
@@ -68,7 +122,7 @@ app/src/main/kotlin/io/github/picuncontrol/
   ble/        PicunConnection.kt  scan, GATT connect, notify, op queue, reconnect
   model/      bundled catalogue, feature gating, family filtering
   data/       local preferences and custom EQ presets
-  ui/         Compose screens, cards and the session ViewModel
+  ui/         Compose screens, cards, the glass UI kit (Glass.kt) and the session ViewModel
 ```
 
 Design rules:
@@ -82,6 +136,13 @@ The protocol was reverse-engineered from the official app's JavaScript bundle. T
 reverse-engineering notes are kept outside the published repository.
 
 ### Protocol verification status
+
+**F8Max (0001/0064), user report 2026-11-30:** connection, Family A detection and the battery
+reply work; the reply carries the single headphone battery in the "left" slot (shown as 30 %).
+The percentage matches the level Android receives from the headset (both 30 %).
+Head tracking (0x7D) reports on once spatial audio is enabled, and recentering (0x7E 01) is
+acknowledged by the device with a 0x7E reply. The F8Max answers transparency/ANC level queries
+with level 0, so the app shows the last level it sent there.
 
 Only two things are confirmed by ear on real ANC-05Max hardware: the BLE service/characteristics
 and the game-mode toggle (`FC FA 01 78 01 D8` / `FC FA 01 78 00 86`). Everything else is

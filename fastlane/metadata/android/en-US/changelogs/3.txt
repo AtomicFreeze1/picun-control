@@ -1,0 +1,16 @@
+- New frosted-glass design: translucent cards, blurred top bars (Android 12+), quick-control tiles, battery rings, EQ curve, light and dark themes
+- Faster packet parsing (table-based CRC) and calmer scan list (batched updates, stable order)
+- Restarting a scan no longer fails; duplicate queued commands are merged
+- Permission prompt appears directly when tapping Scan
+- Much smaller release APK (R8 shrinking)
+- Now in German, Danish, French, Russian and Arabic (right-to-left)
+- Fixed flickering of the frosted top bar when text scrolls beneath it
+- Equalizer: overall level and bass sliders, with a switch to link the bass to the overall level
+- The EQ curve is kept when the equalizer is switched off
+- Battery: one ring for over-ear headphones (e.g. F8Max) instead of an empty right side; refreshed every minute, with Android's own reading as a cross-check
+- New Settings page (⋯ menu): device info, controls, app language, saved data (presets, last device, delete all), reset and info
+- Cleaner main page: device name shown once, sound controls first, no duplicate rename/disconnect entries
+- Diagnostics: read-only device analysis (Bluetooth services, manufacturer, model, firmware version)
+- Transparency level and ANC strength can be set on models that do not report the level back (e.g. F8Max)
+- Settings: explanation and shortcut for keeping music quality during calls and voice messages
+- Spatial audio as one control (Off / Fixed / Head tracked); head tracking is no longer switched on while spatial audio is off
