@@ -93,8 +93,16 @@
     <string name="device_family_product">Famille %1$s · %2$s/%3$s</string>
     <string name="diag_title">Diagnostic</string>
     <string name="eq_applied">Appliqué</string>
+    <string name="eq_bass">Basses</string>
+    <string name="eq_bass_link">Les basses suivent le niveau global</string>
+    <string name="eq_bass_link_desc">Activé : le curseur global déplace aussi les basses. Désactivé : réglez les basses séparément.</string>
+    <string name="eq_bass_range">31–250 Hz</string>
+    <string name="eq_clipped">Certaines bandes atteignent la limite de −6/+6 dB.</string>
+    <string name="eq_db_value">%1$s dB</string>
     <string name="eq_index_info">Dans l’app officielle, ce modèle reçoit des numéros de préréglage plutôt que les valeurs de chaque bande. Le micrologiciel peut ignorer les bandes personnalisées.</string>
+    <string name="eq_level_hint">Le niveau global et les basses décalent votre courbe sans la modifier ; choisir un préréglage les remet à zéro. Touchez « Appliquer » pour envoyer.</string>
     <string name="eq_local_info">Les préréglages personnalisés sont enregistrés uniquement sur ce téléphone.</string>
+    <string name="eq_master">Niveau global</string>
     <string name="eq_on">Activé · 10 bandes, −6…+6 dB</string>
     <string name="eq_title">Égaliseur</string>
     <string name="f8_info">La signification de ces valeurs n’est pas confirmée. Envoyez une valeur à la fois et observez la LED.</string>

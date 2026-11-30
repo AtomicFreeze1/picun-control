@@ -93,8 +93,16 @@
     <string name="device_family_product">Familie %1$s · %2$s/%3$s</string>
     <string name="diag_title">Diagnose</string>
     <string name="eq_applied">Übernommen</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_bass_link">Bass folgt dem Gesamtpegel</string>
+    <string name="eq_bass_link_desc">Ein: Der Gesamtregler verschiebt auch den Bass. Aus: Den Bass separat einstellen.</string>
+    <string name="eq_bass_range">31–250 Hz</string>
+    <string name="eq_clipped">Einige Bänder liegen an der Grenze von −6/+6 dB.</string>
+    <string name="eq_db_value">%1$s dB</string>
     <string name="eq_index_info">In der offiziellen App erhält dieses Modell Nummern von Voreinstellungen statt einzelner Bandwerte. Die Firmware ignoriert eigene Bandwerte möglicherweise.</string>
+    <string name="eq_level_hint">Gesamtpegel und Bass verschieben deine Kurve, ohne sie zu verändern; die Wahl einer Voreinstellung setzt beide zurück. Zum Senden auf „Übernehmen“ tippen.</string>
     <string name="eq_local_info">Eigene Voreinstellungen werden nur auf diesem Smartphone gespeichert.</string>
+    <string name="eq_master">Gesamtpegel</string>
     <string name="eq_on">Ein · 10 Bänder, −6 … +6 dB</string>
     <string name="eq_title">Equalizer</string>
     <string name="f8_info">Die Bedeutung dieser Werte ist nicht bestätigt. Sende jeweils nur einen Wert und beobachte die LED.</string>

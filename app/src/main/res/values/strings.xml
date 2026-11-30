@@ -95,8 +95,16 @@
     <string name="device_family_product">Family %1$s · %2$s/%3$s</string>
     <string name="diag_title">Diagnostics</string>
     <string name="eq_applied">Applied</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_bass_link">Bass follows overall level</string>
+    <string name="eq_bass_link_desc">On: the overall slider moves the bass too. Off: set the bass separately.</string>
+    <string name="eq_bass_range">31–250 Hz</string>
+    <string name="eq_clipped">Some bands are at the −6/+6 dB limit.</string>
+    <string name="eq_db_value">%1$s dB</string>
     <string name="eq_index_info">In the official app this model takes preset numbers rather than individual band gains. The firmware may ignore custom bands.</string>
+    <string name="eq_level_hint">Overall level and bass shift your curve without changing it; choosing a preset resets both. Tap Apply to send.</string>
     <string name="eq_local_info">Custom presets are stored on this phone only.</string>
+    <string name="eq_master">Overall level</string>
     <string name="eq_on">On · 10 bands, −6…+6 dB</string>
     <string name="eq_title">Equalizer</string>
     <string name="f8_info">The meaning of these values is unverified. Send one value at a time and watch the LED.</string>

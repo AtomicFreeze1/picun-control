@@ -16,7 +16,8 @@ crash reporting. The model catalogue is bundled in the APK.
 
 - **Low latency / game mode** — the first feature confirmed on real hardware (ANC-05Max).
 - **Noise control** — off, ANC and transparency, with family-A strength levels and adaptive ANC.
-- **10-band equalizer** — 31 Hz…16 kHz, −6…+6 dB, built-in and locally saved presets.
+- **10-band equalizer** — 31 Hz…16 kHz, −6…+6 dB, built-in and locally saved presets, overall
+  level and bass sliders (bass linked to the overall level or independent).
 - **Battery** — left/right percentages when the earbuds report them.
 - **Volume**, play/pause/next/previous, spatial audio, prompt language.
 - **Find my earbuds**, mic mode, volume limit, leak-proof sound mode.

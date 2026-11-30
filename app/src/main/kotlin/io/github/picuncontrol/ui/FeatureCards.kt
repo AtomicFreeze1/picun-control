@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
+import io.github.picuncontrol.data.EqLevels
 import io.github.picuncontrol.data.EqPreset
 import io.github.picuncontrol.data.EqPresets
 import io.github.picuncontrol.protocol.Commands.NoiseMode
@@ -101,6 +102,8 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
     },
   ) {
     EqCurve(draft, active = eqEnabled == true)
+
+    EqLevelControls(state, vm, enabled)
 
     Row(
       modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -667,4 +670,80 @@ private fun builtInPresetName(preset: EqPreset): String = when (preset) {
   EqPresets.TREBLE -> stringResource(R.string.preset_treble)
   EqPresets.LOUDNESS -> stringResource(R.string.preset_loudness)
   else -> preset.name
+}
+
+/** Overall level and bass sliders, plus the switch that links the bass to the overall level. */
+@Composable
+private fun EqLevelControls(state: AppUiState, vm: AppViewModel, enabled: Boolean) {
+  val g = Glass.colors
+  val linked = state.eqBassLinked
+  Column(
+    Modifier
+      .fillMaxWidth()
+      .glass(g, RoundedCornerShape(20.dp))
+      .padding(horizontal = 14.dp, vertical = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    LevelSlider(
+      label = stringResource(R.string.eq_master),
+      detail = null,
+      value = state.eqMaster,
+      enabled = enabled,
+      accent = g.purple,
+      onChange = vm::setEqMaster,
+    )
+    SwitchRow(
+      title = stringResource(R.string.eq_bass_link),
+      description = stringResource(R.string.eq_bass_link_desc),
+      checked = linked,
+      onCheckedChange = vm::setEqBassLinked,
+    )
+    LevelSlider(
+      label = stringResource(R.string.eq_bass),
+      detail = stringResource(R.string.eq_bass_range),
+      // While linked, the bass slider mirrors the overall level and cannot be moved.
+      value = if (linked) state.eqMaster else state.eqBass,
+      enabled = enabled && !linked,
+      accent = g.pink,
+      onChange = vm::setEqBass,
+    )
+    if (EqLevels.isClipped(state.eqBase, state.eqMaster, state.eqBass, linked)) {
+      InfoText(stringResource(R.string.eq_clipped))
+    }
+    InfoText(stringResource(R.string.eq_level_hint))
+  }
+}
+
+@Composable
+private fun LevelSlider(
+  label: String,
+  detail: String?,
+  value: Int,
+  enabled: Boolean,
+  accent: Color,
+  onChange: (Int) -> Unit,
+) {
+  val g = Glass.colors
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+      Text(label, style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+      if (detail != null) {
+        Text(detail, style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
+      }
+    }
+    Text(
+      stringResource(R.string.eq_db_value, if (value > 0) "+$value" else "$value"),
+      style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
+      color = if (enabled) g.textPrimary else g.textSecondary,
+    )
+  }
+  GlassSlider(
+    value = value.toFloat(),
+    onValueChange = { onChange(it.roundToInt()) },
+    valueRange = EqLevels.MIN.toFloat()..EqLevels.MAX.toFloat(),
+    steps = EqLevels.MAX - EqLevels.MIN - 1,
+    enabled = enabled,
+    accent = accent,
+    modifier = Modifier.semantics { contentDescription = label },
+  )
 }

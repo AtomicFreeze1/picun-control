@@ -5,3 +5,5 @@
 - Much smaller release APK (R8 shrinking)
 - Now in German, Danish, French, Russian and Arabic (right-to-left)
 - Fixed flickering of the frosted top bar when text scrolls beneath it
+- Equalizer: overall level and bass sliders, with a switch to link the bass to the overall level
+- The EQ curve is kept when the equalizer is switched off

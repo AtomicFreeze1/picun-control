@@ -8,6 +8,7 @@ import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.text.UiText
 import io.github.picuncontrol.ble.PicunConnection.ScanDevice
+import io.github.picuncontrol.data.EqLevels
 import io.github.picuncontrol.data.EqPreset
 import io.github.picuncontrol.data.Prefs
 import io.github.picuncontrol.model.Feature
@@ -81,7 +82,15 @@ data class AppUiState(
   val protocolDetected: Boolean = false,
   val probeFailed: Boolean = false,
   val values: DeviceValues = DeviceValues(),
+  /** Gains that will be sent: [eqBase] plus the overall/bass offsets, clamped to ±6 dB. */
   val eqDraft: List<Int> = List(10) { 0 },
+  /** The user's curve without offsets, so sliders never destroy it. */
+  val eqBase: List<Int> = List(10) { 0 },
+  /** Overall level offset in dB (−6…+6). */
+  val eqMaster: Int = 0,
+  /** Bass offset in dB (−6…+6); only used when [eqBassLinked] is false. */
+  val eqBass: Int = 0,
+  val eqBassLinked: Boolean = true,
   val eqDirty: Boolean = false,
   val customPresets: List<EqPreset> = emptyList(),
   val autoApplyGameMode: Boolean = false,
@@ -119,6 +128,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     AppUiState(
       lastDevice = prefs.lastDevice(),
       autoApplyGameMode = prefs.autoApplyGameMode,
+      eqBassLinked = prefs.eqBassLinked,
     ),
   )
   val state: StateFlow<AppUiState> = _state.asStateFlow()
@@ -249,6 +259,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         probeFailed = false,
         values = DeviceValues(),
         eqDraft = List(10) { 0 },
+        eqBase = List(10) { 0 },
+        eqMaster = 0,
+        eqBass = 0,
         eqDirty = false,
         customPresets = prefs.customPresets(device.address),
         adaptiveDetecting = false,
@@ -309,6 +322,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         features = emptySet(),
         values = DeviceValues(),
         eqDraft = List(10) { 0 },
+        eqBase = List(10) { 0 },
+        eqMaster = 0,
+        eqBass = 0,
         eqDirty = false,
         protocolDetected = false,
         probeFailed = false,
@@ -546,13 +562,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun applyEq(reply: Reply) {
     val eq = Replies.eq(reply, _state.value.model?.isDevicePresetModel == true) ?: return
     _state.update { st ->
+      val disabledZeros = !eq.enabled && eq.gains.all { it == 0 }
+      val keepLocal = st.eqDirty || disabledZeros || eq.gains == st.eqDraft
       st.copy(
         values = st.values.copy(
           eqEnabled = eq.enabled,
           eqGains = eq.gains,
           eqPresetId = eq.presetId,
         ),
-        eqDraft = if (st.eqDirty) st.eqDraft else eq.gains,
+        // A reply that differs from what we would send is an external change (or the
+        // first read): adopt it as the new curve and reset the offsets.
+        // Disabling EQ is sent as all-zero gains; keep the user's curve for re-enabling.
+        eqDraft = if (st.eqDirty || disabledZeros) st.eqDraft else eq.gains,
+        eqBase = if (keepLocal) st.eqBase else eq.gains,
+        eqMaster = if (keepLocal) st.eqMaster else 0,
+        eqBass = if (keepLocal) st.eqBass else 0,
       )
     }
   }
@@ -664,9 +688,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun updateEqBand(index: Int, gain: Int) {
     if (index !in 0..9) return
     _state.update {
-      val next = it.eqDraft.toMutableList()
-      next[index] = gain.coerceIn(-6, 6)
-      it.copy(eqDraft = next, eqDirty = true)
+      val base = it.eqBase.toMutableList()
+      base[index] = EqLevels.baseFor(index, gain, it.eqMaster, it.eqBass, it.eqBassLinked)
+      it.withEq(base = base).copy(eqDirty = true)
     }
   }
 
@@ -683,12 +707,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun applyEqPreset(preset: EqPreset) {
     val family = familyForWrite() ?: return
     val gains = preset.normalized().gains
-    _state.update { it.copy(eqDraft = gains, eqDirty = false) }
+    _state.update { it.withEq(base = gains, master = 0, bass = 0).copy(eqDirty = false) }
     sendCommand(
       Commands.setEq(family, true, gains.toIntArray()),
       Commands.queryEq(family),
     )
   }
+
+  /** Overall level slider: shifts every band (and the bass too while linked). */
+  fun setEqMaster(db: Int) {
+    _state.update { it.withEq(master = db.coerceIn(EqLevels.MIN, EqLevels.MAX)).copy(eqDirty = true) }
+  }
+
+  /** Bass slider; ignored while the bass is linked to the overall level. */
+  fun setEqBass(db: Int) {
+    if (_state.value.eqBassLinked) return
+    _state.update { it.withEq(bass = db.coerceIn(EqLevels.MIN, EqLevels.MAX)).copy(eqDirty = true) }
+  }
+
+  fun setEqBassLinked(linked: Boolean) {
+    prefs.eqBassLinked = linked
+    _state.update { st ->
+      // Unlinking starts the bass where the linked bass was, so nothing jumps.
+      val bass = if (!linked && st.eqBassLinked) st.eqMaster else st.eqBass
+      val next = st.withEq(bass = bass, linked = linked)
+      next.copy(eqDirty = st.eqDirty || next.eqDraft != st.eqDraft)
+    }
+  }
+
+  private fun AppUiState.withEq(
+    base: List<Int> = eqBase,
+    master: Int = eqMaster,
+    bass: Int = eqBass,
+    linked: Boolean = eqBassLinked,
+  ): AppUiState = copy(
+    eqBase = base,
+    eqMaster = master,
+    eqBass = bass,
+    eqBassLinked = linked,
+    eqDraft = EqLevels.effective(base, master, bass, linked),
+  )
 
   fun saveCustomPreset(name: String) {
     val address = _state.value.activeAddress ?: return
@@ -957,6 +1015,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           probeFailed = false,
           values = values,
           eqDraft = gains,
+          eqBase = gains,
           eqDirty = false,
           customPresets = listOf(EqPreset("My bass", listOf(6, 5, 3, 1, 0, -1, 0, 1, 2, 2))),
           autoApplyGameMode = false,

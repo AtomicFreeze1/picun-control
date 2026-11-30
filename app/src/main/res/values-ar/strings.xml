@@ -93,8 +93,16 @@
     <string name="device_family_product">العائلة %1$s · %2$s/%3$s</string>
     <string name="diag_title">التشخيص</string>
     <string name="eq_applied">تم التطبيق</string>
+    <string name="eq_bass">الجهير</string>
+    <string name="eq_bass_link">الجهير يتبع المستوى العام</string>
+    <string name="eq_bass_link_desc">عند التفعيل: يحرّك شريط المستوى العام الجهير أيضًا. عند التعطيل: اضبط الجهير بشكل منفصل.</string>
+    <string name="eq_bass_range">31–250 هرتز</string>
+    <string name="eq_clipped">بلغت بعض النطاقات الحدّ الأدنى أو الأقصى (سالب 6 أو موجب 6 dB).</string>
+    <string name="eq_db_value">%1$s dB</string>
     <string name="eq_index_info">في التطبيق الرسمي يتلقى هذا الطراز أرقام إعدادات مسبقة بدلًا من قيم كل نطاق على حدة. وقد تتجاهل البرامج الثابتة النطاقات المخصصة.</string>
+    <string name="eq_level_hint">يُزيح المستوى العام والجهير منحناك دون تغييره، ويؤدي اختيار إعداد مسبق إلى إعادة ضبطهما. انقر على «تطبيق» للإرسال.</string>
     <string name="eq_local_info">تُحفظ الإعدادات المسبقة المخصصة على هذا الهاتف فقط.</string>
+    <string name="eq_master">المستوى العام</string>
     <string name="eq_on">مفعّل · 10 نطاقات، من سالب 6 إلى موجب 6 dB</string>
     <string name="eq_title">المعادل</string>
     <string name="f8_info">لم يُتحقق من معنى هذه القيم. أرسل قيمة واحدة في كل مرة وراقب مصباح LED.</string>

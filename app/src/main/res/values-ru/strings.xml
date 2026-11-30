@@ -93,8 +93,16 @@
     <string name="device_family_product">Семейство %1$s · %2$s/%3$s</string>
     <string name="diag_title">Диагностика</string>
     <string name="eq_applied">Применено</string>
+    <string name="eq_bass">Басы</string>
+    <string name="eq_bass_link">Басы следуют за общим уровнем</string>
+    <string name="eq_bass_link_desc">Вкл.: общий ползунок сдвигает и басы. Выкл.: басы настраиваются отдельно.</string>
+    <string name="eq_bass_range">31–250 Гц</string>
+    <string name="eq_clipped">Некоторые полосы достигли предела −6/+6 дБ.</string>
+    <string name="eq_db_value">%1$s дБ</string>
     <string name="eq_index_info">В официальном приложении эта модель получает номера пресетов, а не значения отдельных полос. Прошивка может игнорировать пользовательские полосы.</string>
+    <string name="eq_level_hint">Общий уровень и басы сдвигают вашу кривую, не изменяя её; при выборе пресета оба значения сбрасываются. Нажмите «Применить», чтобы отправить.</string>
     <string name="eq_local_info">Пользовательские пресеты хранятся только на этом телефоне.</string>
+    <string name="eq_master">Общий уровень</string>
     <string name="eq_on">Вкл. · 10 полос, −6…+6 дБ</string>
     <string name="eq_title">Эквалайзер</string>
     <string name="f8_info">Назначение этих значений не подтверждено. Отправляйте по одному значению и следите за светодиодом.</string>

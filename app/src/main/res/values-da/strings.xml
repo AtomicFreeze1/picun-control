@@ -93,8 +93,16 @@
     <string name="device_family_product">Familie %1$s · %2$s/%3$s</string>
     <string name="diag_title">Diagnosticering</string>
     <string name="eq_applied">Anvendt</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_bass_link">Bas følger det samlede niveau</string>
+    <string name="eq_bass_link_desc">Til: Skyderen for samlet niveau flytter også bassen. Fra: Indstil bassen separat.</string>
+    <string name="eq_bass_range">31–250 Hz</string>
+    <string name="eq_clipped">Nogle bånd ligger ved grænsen på −6/+6 dB.</string>
+    <string name="eq_db_value">%1$s dB</string>
     <string name="eq_index_info">I den officielle app modtager denne model numre på forudindstillinger i stedet for de enkelte båndværdier. Firmwaren ignorerer muligvis egne båndværdier.</string>
+    <string name="eq_level_hint">Samlet niveau og bas forskyder din kurve uden at ændre den; valg af en forudindstilling nulstiller begge. Tryk på »Anvend« for at sende.</string>
     <string name="eq_local_info">Egne forudindstillinger gemmes kun på denne telefon.</string>
+    <string name="eq_master">Samlet niveau</string>
     <string name="eq_on">Til · 10 bånd, −6 … +6 dB</string>
     <string name="eq_title">Equalizer</string>
     <string name="f8_info">Betydningen af disse værdier er ikke bekræftet. Send én værdi ad gangen, og hold øje med LED’en.</string>
