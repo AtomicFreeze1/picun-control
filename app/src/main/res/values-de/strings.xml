@@ -272,6 +272,8 @@
     <string name="row_address">Bluetooth-Adresse</string>
     <string name="row_app_language">App-Sprache</string>
     <string name="row_app_language_desc">Öffnet die Android-Spracheinstellungen für diese App.</string>
+    <string name="row_calls">Anrufe &amp; Sprachnachrichten</string>
+    <string name="row_calls_desc">Sobald eine App das Mikrofon des Kopfhörers nutzt (Anrufe, Sprachnachrichten), schaltet Android auf das Telefonprofil um und die Klangqualität sinkt. Damit die volle Musikqualität bleibt, schalte in den Bluetooth-Einstellungen von Android bei diesem Kopfhörer „Telefonanrufe“ aus; Anrufe und Sprachnachrichten nutzen dann das Mikrofon des Smartphones.</string>
     <string name="row_model">Modell</string>
     <string name="row_name">Name</string>
     <string name="row_protocol">Protokoll</string>

@@ -272,6 +272,8 @@
     <string name="row_address">عنوان البلوتوث</string>
     <string name="row_app_language">لغة التطبيق</string>
     <string name="row_app_language_desc">يفتح إعدادات اللغة في Android لهذا التطبيق.</string>
+    <string name="row_calls">المكالمات والرسائل الصوتية</string>
+    <string name="row_calls_desc">عندما يستخدم أحد التطبيقات ميكروفون السماعة (المكالمات أو الرسائل الصوتية)، يتحول Android إلى ملف المكالمات وتنخفض جودة الصوت. للحفاظ على جودة الموسيقى كاملة، أوقف «المكالمات الهاتفية» لهذه السماعة في إعدادات البلوتوث في Android، وستستخدم المكالمات والرسائل الصوتية حينها ميكروفون الهاتف.</string>
     <string name="row_model">الطراز</string>
     <string name="row_name">الاسم</string>
     <string name="row_protocol">البروتوكول</string>

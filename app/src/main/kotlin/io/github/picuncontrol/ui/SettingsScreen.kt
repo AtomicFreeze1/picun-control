@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Edit
@@ -174,6 +175,16 @@ fun SettingsScreen(state: AppUiState, vm: AppViewModel) {
           }
           RowDivider()
         }
+        // Voice messages / calls switch Bluetooth to the call profile (HFP); only Android can
+        // prevent that, by disabling "Phone calls" for the headset. Explain and link there.
+        SettingsRow(
+          icon = Icons.Rounded.Call,
+          iconColor = g.green,
+          title = stringResource(R.string.row_calls),
+          description = stringResource(R.string.row_calls_desc),
+          onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
+        )
+        RowDivider()
         SettingsRow(
           icon = Icons.Rounded.Language,
           iconColor = g.teal,

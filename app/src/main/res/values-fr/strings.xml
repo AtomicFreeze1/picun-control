@@ -272,6 +272,8 @@
     <string name="row_address">Adresse Bluetooth</string>
     <string name="row_app_language">Langue de l’app</string>
     <string name="row_app_language_desc">Ouvre les réglages de langue d’Android pour cette app.</string>
+    <string name="row_calls">Appels et messages vocaux</string>
+    <string name="row_calls_desc">Dès qu’une app utilise le micro du casque (appels, messages vocaux), Android passe au profil d’appel et la qualité sonore baisse. Pour conserver la pleine qualité de la musique, désactivez « Appels téléphoniques » pour ce casque dans les réglages Bluetooth d’Android ; les appels et messages vocaux utilisent alors le micro du téléphone.</string>
     <string name="row_model">Modèle</string>
     <string name="row_name">Nom</string>
     <string name="row_protocol">Protocole</string>

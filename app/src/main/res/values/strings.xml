@@ -275,6 +275,8 @@
     <string name="row_address">Bluetooth address</string>
     <string name="row_app_language">App language</string>
     <string name="row_app_language_desc">Opens the Android language settings for this app.</string>
+    <string name="row_calls">Calls &amp; voice messages</string>
+    <string name="row_calls_desc">When an app uses the headphone microphone (calls, voice messages), Android switches to the call profile and sound quality drops. To keep full music quality, turn off “Phone calls” for these headphones in Android’s Bluetooth settings; calls and voice messages then use the phone’s microphone.</string>
     <string name="row_model">Model</string>
     <string name="row_name">Name</string>
     <string name="row_protocol">Protocol</string>

@@ -272,6 +272,8 @@
     <string name="row_address">Адрес Bluetooth</string>
     <string name="row_app_language">Язык приложения</string>
     <string name="row_app_language_desc">Открывает языковые настройки Android для этого приложения.</string>
+    <string name="row_calls">Звонки и голосовые сообщения</string>
+    <string name="row_calls_desc">Когда приложение использует микрофон наушников (звонки, голосовые сообщения), Android переключается на профиль звонков и качество звука падает. Чтобы сохранить полное качество музыки, отключите «Телефонные звонки» для этих наушников в настройках Bluetooth Android; звонки и голосовые сообщения будут использовать микрофон телефона.</string>
     <string name="row_model">Модель</string>
     <string name="row_name">Имя</string>
     <string name="row_protocol">Протокол</string>

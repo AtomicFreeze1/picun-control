@@ -272,6 +272,8 @@
     <string name="row_address">Bluetooth-adresse</string>
     <string name="row_app_language">Appsprog</string>
     <string name="row_app_language_desc">Åbner Androids sprogindstillinger for denne app.</string>
+    <string name="row_calls">Opkald og talebeskeder</string>
+    <string name="row_calls_desc">Når en app bruger høretelefonernes mikrofon (opkald, talebeskeder), skifter Android til opkaldsprofilen, og lydkvaliteten falder. Slå »Telefonopkald« fra for disse høretelefoner i Androids Bluetooth-indstillinger for at bevare den fulde musikkvalitet; opkald og talebeskeder bruger så telefonens mikrofon.</string>
     <string name="row_model">Model</string>
     <string name="row_name">Navn</string>
     <string name="row_protocol">Protokol</string>
