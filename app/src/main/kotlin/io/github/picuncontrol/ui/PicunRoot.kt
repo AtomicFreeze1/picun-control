@@ -1,20 +1,31 @@
 package io.github.picuncontrol.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+
+private enum class Screen { Scan, Device, Advanced }
 
 @Composable
 fun PicunRoot(vm: AppViewModel = viewModel()) {
@@ -22,23 +33,45 @@ fun PicunRoot(vm: AppViewModel = viewModel()) {
   val snackbar = remember { SnackbarHostState() }
 
   LaunchedEffect(vm) {
-    vm.messages.collect { message -> snackbar.showSnackbar(message) }
+    vm.messages.collect { message ->
+      // Newest message wins; stale ones would otherwise queue up for many seconds.
+      snackbar.currentSnackbarData?.dismiss()
+      launch { snackbar.showSnackbar(message) }
+    }
   }
 
   BackHandler(enabled = state.activeAddress != null) {
     if (state.showAdvanced) vm.setAdvanced(false) else vm.disconnect()
   }
 
-  Scaffold(
-    snackbarHost = { SnackbarHost(snackbar) },
-    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
-  ) { inner ->
-    Surface(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner)) {
-      when {
-        state.activeAddress == null -> ScanScreen(state, vm)
-        state.showAdvanced -> AdvancedScreen(state, vm)
-        else -> DeviceScreen(state, vm)
+  val screen = when {
+    state.activeAddress == null -> Screen.Scan
+    state.showAdvanced -> Screen.Advanced
+    else -> Screen.Device
+  }
+
+  Box(Modifier.fillMaxSize()) {
+    LiquidBackground()
+    AnimatedContent(
+      targetState = screen,
+      transitionSpec = {
+        val forward = targetState.ordinal > initialState.ordinal
+        (fadeIn(tween(260)) + scaleIn(tween(320), initialScale = if (forward) 0.94f else 1.04f)) togetherWith
+          (fadeOut(tween(180)) + scaleOut(tween(260), targetScale = if (forward) 1.04f else 0.94f))
+      },
+      label = "screen",
+    ) { target ->
+      when (target) {
+        Screen.Scan -> ScanScreen(state, vm)
+        Screen.Device -> DeviceScreen(state, vm)
+        Screen.Advanced -> AdvancedScreen(state, vm)
       }
     }
+    SnackbarHost(
+      snackbar,
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .windowInsetsPadding(WindowInsets.navigationBars),
+    ) { data -> GlassToast(data.visuals.message) }
   }
 }

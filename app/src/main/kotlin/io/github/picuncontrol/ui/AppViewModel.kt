@@ -879,6 +879,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     connection.send(cmd)
   }
 
+  /** Lets the UI surface a transient confirmation (e.g. "Log copied"). */
+  fun showMessage(text: String) {
+    _messages.tryEmit(text)
+  }
+
   fun clearLog() {
     _state.update { it.copy(log = emptyList()) }
   }

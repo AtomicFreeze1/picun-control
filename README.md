@@ -29,6 +29,16 @@ crash reporting. The model catalogue is bundled in the APK.
 - **Safety** — every incoming packet is length- and CRC-validated; destructive commands (rename,
   clear pairing, factory reset) are behind explicit confirmation dialogs.
 
+## Design
+
+A frosted-glass ("liquid glass") interface written in plain Compose, without extra UI libraries:
+translucent cards with a bevelled rim over a slowly drifting colour backdrop, top bars that blur
+the content scrolling underneath (real backdrop blur on Android 12+, tinted fallback below),
+control-centre style quick tiles, battery rings, an EQ response curve, and system-style
+switches, segmented controls and sliders. Light and dark themes follow the system; the backdrop
+stays still when system animations are switched off. The kit lives in `ui/Glass.kt`, colours and
+type in `ui/theme/`.
+
 ## Supported hardware
 
 The protocol covers two framing families:
@@ -68,7 +78,7 @@ app/src/main/kotlin/io/github/picuncontrol/
   ble/        PicunConnection.kt  scan, GATT connect, notify, op queue, reconnect
   model/      bundled catalogue, feature gating, family filtering
   data/       local preferences and custom EQ presets
-  ui/         Compose screens, cards and the session ViewModel
+  ui/         Compose screens, cards, the glass UI kit (Glass.kt) and the session ViewModel
 ```
 
 Design rules:

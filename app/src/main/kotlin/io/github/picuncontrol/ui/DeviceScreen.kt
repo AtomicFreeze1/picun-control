@@ -1,284 +1,220 @@
 package io.github.picuncontrol.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Earbuds
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.SurroundSound
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.model.Feature
-import io.github.picuncontrol.protocol.Protocol.Family
-import io.github.picuncontrol.protocol.Replies
+import io.github.picuncontrol.ui.theme.Glass
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
+  val g = Glass.colors
   var menuOpen by remember { mutableStateOf(false) }
-  var renameOpen by remember { mutableStateOf(false) }
-  var aboutOpen by remember { mutableStateOf(false) }
-  var resetOpen by remember { mutableStateOf(false) }
-  var pairingOpen by remember { mutableStateOf(false) }
+  var renameOpen by rememberSaveable { mutableStateOf(false) }
+  var aboutOpen by rememberSaveable { mutableStateOf(false) }
+  var resetOpen by rememberSaveable { mutableStateOf(false) }
+  var pairingOpen by rememberSaveable { mutableStateOf(false) }
+  val canWrite = state.controlsEnabled && state.isReady
+  val tiles = quickTiles(state, vm)
 
-  Column(Modifier.fillMaxSize()) {
-    TopAppBar(
-      navigationIcon = {
-        IconButton(onClick = vm::disconnect) {
-          Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Disconnect and go back")
-        }
-      },
-      title = {
-        Column {
-          Text(state.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-          Text(
-            state.model?.let { "${it.name} · ${it.deviceModel}/${it.deviceNo}" }
-              ?: "Unknown model · ${state.advert?.productType ?: "?"}/${state.advert?.productNumber ?: "?"}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+  val listState = rememberLazyListState()
+  GlassScreen(
+    listState = listState,
+    bar = {
+      GlassTopBar(
+        title = state.title,
+        subtitle = state.model?.let { "${it.deviceModel}/${it.deviceNo}" }
+          ?: "Unknown model",
+        leading = {
+          GlassIconButton(
+            Icons.AutoMirrored.Rounded.ArrowBackIos,
+            contentDescription = "Disconnect and go back",
+            onClick = vm::disconnect,
+            iconOffsetX = 3.dp,
           )
-        }
-      },
-      actions = {
-        IconButton(onClick = vm::refresh, enabled = state.isReady) {
-          Icon(Icons.Filled.Refresh, contentDescription = "Refresh all settings")
-        }
-        Box {
-          IconButton(onClick = { menuOpen = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "More")
-          }
-          DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-              text = { Text("Diagnostics & raw log") },
-              onClick = {
+        },
+        actions = {
+          GlassIconButton(
+            Icons.Rounded.Refresh,
+            contentDescription = "Refresh all settings",
+            onClick = vm::refresh,
+            enabled = state.isReady,
+          )
+          Box {
+            GlassIconButton(Icons.Rounded.MoreHoriz, contentDescription = "More", onClick = { menuOpen = true })
+            DropdownMenu(
+              expanded = menuOpen,
+              onDismissRequest = { menuOpen = false },
+              shape = RoundedCornerShape(18.dp),
+              containerColor = g.dialog,
+            ) {
+              MenuItem("Diagnostics & raw log", Icons.Rounded.BugReport) {
                 menuOpen = false
                 vm.setAdvanced(true)
-              },
-            )
-            DropdownMenuItem(
-              text = { Text("Rename earbuds") },
-              enabled = state.isReady && state.controlsEnabled,
-              onClick = {
+              }
+              MenuItem("Rename earbuds", Icons.Rounded.Edit, enabled = canWrite) {
                 menuOpen = false
                 renameOpen = true
-              },
-            )
-            DropdownMenuItem(
-              text = { Text("About & privacy") },
-              onClick = {
+              }
+              MenuItem("About & privacy", Icons.Rounded.Info) {
                 menuOpen = false
                 aboutOpen = true
-              },
-            )
-            HorizontalDivider()
-            DropdownMenuItem(
-              text = { Text("Disconnect") },
-              onClick = {
+              }
+              HorizontalDivider(color = g.separator)
+              MenuItem("Disconnect", Icons.Rounded.LinkOff, color = g.red) {
                 menuOpen = false
                 vm.disconnect()
-              },
-            )
+              }
+            }
           }
-        }
-      },
-    )
+        },
+      )
+    },
+  ) {
+    if (!state.isReady) {
+      item(key = "banner") { ConnectionBanner(state.connection, vm::reconnect) }
+    }
 
-    LazyColumn(
-      modifier = Modifier.fillMaxSize(),
-      contentPadding = PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      item { ConnectionBanner(state.connection, vm::reconnect) }
+    item(key = "hero") { HeroCard(state, vm) }
 
-      if (!state.modelKnown) {
-        item { UnknownModelCard(state, vm) }
-      }
+    if (!state.modelKnown) {
+      item(key = "unknown") { UnknownModelCard(state, vm) }
+    }
 
-      item { StatusCard(state, vm) }
-
-      if (state.has(Feature.GAME_MODE)) {
-        item {
-          SectionCard(
-            title = "Low latency",
-            subtitle = "Game mode lowers audio delay. Confirmed on the ANC-05Max.",
-          ) {
-            SwitchRow(
-              title = "Low latency mode",
-              description = "The switch reflects what the earbuds report, not what was tapped.",
-              checked = state.values.gameMode == true,
-              enabled = state.controlsEnabled && state.isReady,
-              onCheckedChange = vm::setGameMode,
-            )
+    if (tiles.isNotEmpty()) {
+      item(key = "tiles") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          SectionHeader("Quick controls")
+          tiles.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              row.forEach { tile ->
+                QuickTile(
+                  title = tile.title,
+                  icon = tile.icon,
+                  checked = tile.checked,
+                  accent = tile.color,
+                  enabled = canWrite,
+                  onToggle = tile.onToggle,
+                  modifier = Modifier.weight(1f),
+                )
+              }
+              if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
           }
-        }
-      }
-
-      if (state.has(Feature.ANC)) item { NoiseCard(state, vm) }
-      if (state.has(Feature.EQ)) item { EqCard(state, vm) }
-      if (state.has(Feature.VOLUME)) item { VolumeCard(state, vm) }
-
-      if (state.has(Feature.SPATIAL)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "Spatial audio",
-            subtitle = "Widens the stereo image.",
-            checked = state.values.spatial,
-            onCheckedChange = vm::setSpatial,
+          InfoText(
+            "Tiles show what the earbuds report, not what was tapped. " +
+              "Low latency is confirmed on the ANC-05Max.",
+            modifier = Modifier.padding(horizontal = 6.dp),
           )
         }
       }
+    }
 
-      if (state.has(Feature.LANGUAGE)) item { LanguageCard(state, vm) }
-      if (state.has(Feature.PLAY_CONTROLS)) item { PlaybackCard(state, vm) }
-      if (state.has(Feature.FIND_MY_BUDS)) item { FindCard(state, vm) }
-      if (state.has(Feature.MIC_MODE)) item { MicModeCard(state, vm) }
-      if (state.has(Feature.VOLUME_LIMIT)) item { VolumeLimitCard(state, vm) }
-      if (state.has(Feature.LEAK_MODE)) item { LeakModeCard(state, vm) }
-      if (state.has(Feature.LIGHT)) item { LightCard(state, vm) }
-      if (state.has(Feature.HEATING)) item { HeatingCard(state, vm) }
-      if (state.has(Feature.HEAD_TRACKING)) item { HeadTrackingCard(state, vm) }
-      if (state.has(Feature.TOUCH)) item { TouchCard(state, vm) }
+    if (state.has(Feature.ANC)) item(key = "noise") { NoiseCard(state, vm) }
+    if (state.has(Feature.EQ)) item(key = "eq") { EqCard(state, vm) }
+    if (state.has(Feature.VOLUME)) item(key = "volume") { VolumeCard(state, vm) }
+    if (state.has(Feature.PLAY_CONTROLS)) item(key = "playback") { PlaybackCard(state, vm) }
+    if (state.has(Feature.FIND_MY_BUDS)) item(key = "find") { FindCard(state, vm) }
+    if (state.has(Feature.LANGUAGE)) item(key = "language") { LanguageCard(state, vm) }
+    if (state.has(Feature.MIC_MODE)) item(key = "mic") { MicModeCard(state, vm) }
+    if (state.has(Feature.VOLUME_LIMIT)) item(key = "limit") { VolumeLimitCard(state, vm) }
+    if (state.has(Feature.LEAK_MODE)) item(key = "leak") { LeakModeCard(state, vm) }
+    if (state.has(Feature.LIGHT)) item(key = "light") { LightCard(state, vm) }
+    if (state.has(Feature.HEATING)) item(key = "heating") { HeatingCard(state, vm) }
+    if (state.has(Feature.HEAD_TRACKING)) item(key = "head") { HeadTrackingCard(state, vm) }
+    if (state.has(Feature.TOUCH)) item(key = "touch") { TouchCard(state, vm) }
 
-      if (state.has(Feature.SOMATOSENSORY)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "Motion control",
-            subtitle = "Somatosensory gesture mode.",
-            checked = state.values.somatosensory,
-            onCheckedChange = vm::setSomatosensory,
-          )
-        }
-      }
+    item(key = "settings") { SettingsCard(state, vm, onRename = { renameOpen = true }) }
+    if (state.model != null) item(key = "model") { ModelInfoCard(state) }
 
-      if (state.has(Feature.WEAR)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "Wear detection",
-            subtitle = "Pause automatically when an earbud is removed.",
-            checked = state.values.wearDetection,
-            onCheckedChange = vm::setWearDetection,
-          )
-        }
-      }
-
-      if (state.has(Feature.WINDPROOF)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "Wind noise reduction",
-            subtitle = "Reduces wind rumble in the microphones.",
-            checked = state.values.windproof,
-            onCheckedChange = vm::setWindproof,
-          )
-        }
-      }
-
-      if (state.has(Feature.LDAC)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "LDAC",
-            subtitle = "High-bitrate codec. Needs a compatible source and may reduce range.",
-            checked = state.values.ldac,
-            onCheckedChange = vm::setLdac,
-          )
-        }
-      }
-
-      if (state.has(Feature.BASS_BOOST)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "Bass boost",
-            subtitle = "Extra low-end emphasis.",
-            checked = state.values.bassBoost,
-            onCheckedChange = vm::setBassBoost,
-          )
-        }
-      }
-
-      if (state.has(Feature.SLEEP)) {
-        item {
-          SimpleSwitchCard(
-            state = state,
-            title = "Sleep mode",
-            subtitle = "Low-power mode for overnight use.",
-            checked = state.values.sleep,
-            onCheckedChange = vm::setSleep,
-          )
-        }
-      }
-
-      item { SettingsCard(state, vm, onRename = { renameOpen = true }) }
-      item { ModelInfoCard(state) }
-
-      item {
-        SectionCard(
-          title = "Danger zone",
-          subtitle = "These commands change or erase the earbuds' own settings.",
-        ) {
-          OutlinedButton(
-            onClick = { pairingOpen = true },
-            enabled = state.isReady && state.controlsEnabled,
-            modifier = Modifier.fillMaxWidth(),
-          ) { Text("Clear pairing records") }
-          OutlinedButton(
-            onClick = { resetOpen = true },
-            enabled = state.isReady && state.controlsEnabled,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            modifier = Modifier.fillMaxWidth(),
-          ) { Text("Factory reset") }
-        }
-      }
-
-      item {
-        Text(
-          "Picun Control is unofficial and not affiliated with Picun. " +
-            "No account, no network permission, no analytics.",
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+    item(key = "danger") {
+      SectionCard(
+        title = "Danger zone",
+        subtitle = "These commands change or erase the earbuds' own settings.",
+        icon = Icons.Rounded.WarningAmber,
+        iconColor = g.red,
+        tint = g.red.copy(alpha = 0.07f),
+      ) {
+        GlassButton(
+          "Clear pairing records",
+          onClick = { pairingOpen = true },
+          enabled = canWrite,
+          style = GlassButtonStyle.Destructive,
+          modifier = Modifier.fillMaxWidth(),
+        )
+        GlassButton(
+          "Factory reset",
+          onClick = { resetOpen = true },
+          enabled = canWrite,
+          style = GlassButtonStyle.Destructive,
+          modifier = Modifier.fillMaxWidth(),
         )
       }
-      item { Spacer(Modifier.height(24.dp)) }
+    }
+
+    item(key = "footer") {
+      InfoText(
+        "Picun Control is unofficial and not affiliated with Picun. " +
+          "No account, no network permission, no analytics.",
+        modifier = Modifier.padding(horizontal = 6.dp),
+      )
     }
   }
 
@@ -293,102 +229,167 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
     )
   }
 
-  if (aboutOpen) {
-    AboutDialog(onDismiss = { aboutOpen = false })
-  }
+  if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
 
   if (resetOpen) {
-    AlertDialog(
-      onDismissRequest = { resetOpen = false },
-      title = { Text("Factory reset the earbuds?") },
-      text = {
-        Text(
-          "This sends the official factory-reset command. Pairings, EQ and all stored settings on " +
-            "the earbuds will be erased, and the current Bluetooth connection may drop. " +
-            "The app cannot undo this.",
-        )
+    GlassAlert(
+      title = "Factory reset the earbuds?",
+      onDismiss = { resetOpen = false },
+      confirmLabel = "Reset",
+      destructive = true,
+      onConfirm = {
+        vm.factoryReset()
+        resetOpen = false
       },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            vm.factoryReset()
-            resetOpen = false
-          },
-          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) { Text("Reset") }
-      },
-      dismissButton = { TextButton(onClick = { resetOpen = false }) { Text("Cancel") } },
-    )
+    ) {
+      Text(
+        "This sends the official factory-reset command. Pairings, EQ and all stored settings on " +
+          "the earbuds will be erased, and the current Bluetooth connection may drop. " +
+          "The app cannot undo this.",
+      )
+    }
   }
 
   if (pairingOpen) {
-    AlertDialog(
-      onDismissRequest = { pairingOpen = false },
-      title = { Text("Clear pairing records?") },
-      text = {
-        Text(
-          "This unpairs known phones from the earbuds and may drop the current connection. " +
-            "You will need to pair again in Android's Bluetooth settings. The app cannot undo this.",
-        )
+    GlassAlert(
+      title = "Clear pairing records?",
+      onDismiss = { pairingOpen = false },
+      confirmLabel = "Clear pairings",
+      destructive = true,
+      onConfirm = {
+        vm.clearPairing()
+        pairingOpen = false
       },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            vm.clearPairing()
-            pairingOpen = false
-          },
-          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) { Text("Clear pairings") }
-      },
-      dismissButton = { TextButton(onClick = { pairingOpen = false }) { Text("Cancel") } },
-    )
+    ) {
+      Text(
+        "This unpairs known phones from the earbuds and may drop the current connection. " +
+          "You will need to pair again in Android's Bluetooth settings. The app cannot undo this.",
+      )
+    }
   }
 }
 
 @Composable
-private fun StatusCard(state: AppUiState, vm: AppViewModel) {
-  SectionCard(
-    title = "Status",
-    subtitle = when {
-      state.isReady && state.family != null -> "Connected · Family ${state.family.name}"
-      state.isReady && state.probeFailed -> "Connected · protocol not detected"
-      state.isReady -> "Connected · detecting protocol…"
-      else -> "Waiting for the connection"
-    },
-  ) {
-    BatterySummary(state.values.battery)
-    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-      Column {
-        Text("Protocol", style = MaterialTheme.typography.labelSmall)
+private fun MenuItem(
+  text: String,
+  icon: ImageVector,
+  enabled: Boolean = true,
+  color: Color = Glass.colors.textPrimary,
+  onClick: () -> Unit,
+) {
+  val g = Glass.colors
+  DropdownMenuItem(
+    text = { Text(text, style = MaterialTheme.typography.bodyLarge, color = if (enabled) color else g.textTertiary) },
+    leadingIcon = { Icon(icon, contentDescription = null, tint = if (enabled) color else g.textTertiary) },
+    enabled = enabled,
+    onClick = onClick,
+  )
+}
+
+private class TileSpec(
+  val title: String,
+  val icon: ImageVector,
+  val color: Color,
+  val checked: Boolean?,
+  val onToggle: (Boolean) -> Unit,
+)
+
+@Composable
+private fun quickTiles(state: AppUiState, vm: AppViewModel): List<TileSpec> {
+  val g = Glass.colors
+  val v = state.values
+  return buildList {
+    if (state.has(Feature.GAME_MODE)) add(TileSpec("Low latency", Icons.Rounded.SportsEsports, g.green, v.gameMode, vm::setGameMode))
+    if (state.has(Feature.SPATIAL)) add(TileSpec("Spatial audio", Icons.Rounded.SurroundSound, g.blue, v.spatial, vm::setSpatial))
+    if (state.has(Feature.BASS_BOOST)) add(TileSpec("Bass boost", Icons.Rounded.GraphicEq, g.pink, v.bassBoost, vm::setBassBoost))
+    if (state.has(Feature.LDAC)) add(TileSpec("LDAC", Icons.Rounded.HighQuality, g.purple, v.ldac, vm::setLdac))
+    if (state.has(Feature.WEAR)) add(TileSpec("Wear detection", Icons.Rounded.Hearing, g.teal, v.wearDetection, vm::setWearDetection))
+    if (state.has(Feature.WINDPROOF)) add(TileSpec("Wind reduction", Icons.Rounded.Air, g.mint, v.windproof, vm::setWindproof))
+    if (state.has(Feature.SOMATOSENSORY)) add(TileSpec("Motion control", Icons.Rounded.Gesture, g.orange, v.somatosensory, vm::setSomatosensory))
+    if (state.has(Feature.SLEEP)) add(TileSpec("Sleep mode", Icons.Rounded.Bedtime, g.indigo, v.sleep, vm::setSleep))
+  }
+}
+
+@Composable
+private fun HeroCard(state: AppUiState, vm: AppViewModel) {
+  val g = Glass.colors
+  GlassPanel(contentPadding = PaddingValues(22.dp), verticalSpacing = 18.dp) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Box(
+        Modifier
+          .size(64.dp)
+          .clip(CircleShape)
+          .background(Brush.linearGradient(listOf(g.accent.lighten(0.3f), g.indigo, g.purple))),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(Icons.Rounded.Earbuds, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
+      }
+      Spacer(Modifier.width(16.dp))
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-          state.family?.let { "Family ${it.name}" } ?: "Unknown",
-          style = MaterialTheme.typography.bodyMedium,
+          state.title,
+          style = MaterialTheme.typography.headlineSmall,
+          color = g.textPrimary,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          state.model?.let { "${it.name} · ${it.deviceModel}/${it.deviceNo}" }
+            ?: "Unknown model · ${state.advert?.productType ?: "?"}/${state.advert?.productNumber ?: "?"}",
+          style = MaterialTheme.typography.bodySmall,
+          color = g.textSecondary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
-      Column {
-        Text("Model", style = MaterialTheme.typography.labelSmall)
-        Text(state.model?.name ?: "Unknown", style = MaterialTheme.typography.bodyMedium)
-      }
-      if (!state.controlsEnabled) {
-        Column {
-          Text("Mode", style = MaterialTheme.typography.labelSmall)
-          Text("Read-only", style = MaterialTheme.typography.bodyMedium)
-        }
-      }
     }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      val (text, color, busy) = statusOf(state)
+      StatusPill(text, color, busy)
+      if (!state.controlsEnabled) StatusPill("Read-only", g.orange)
+      if (state.demo) StatusPill("Demo", g.purple)
+    }
+
+    BatterySummary(state.values.battery)
+
     if (state.isReady && state.family == null) {
-      OutlinedButton(onClick = vm::retryDetection, modifier = Modifier.fillMaxWidth()) {
-        Text(if (state.probeFailed) "Retry protocol detection" else "Detecting… tap to retry")
-      }
+      GlassButton(
+        if (state.probeFailed) "Retry protocol detection" else "Detecting… tap to retry",
+        onClick = vm::retryDetection,
+        style = GlassButtonStyle.Tinted,
+        modifier = Modifier.fillMaxWidth(),
+      )
     }
+  }
+}
+
+@Composable
+private fun statusOf(state: AppUiState): Triple<String, Color, Boolean> {
+  val g = Glass.colors
+  return when (val c = state.connection) {
+    is PicunConnection.State.Ready -> when {
+      state.family != null -> Triple("Connected · Family ${state.family.name}", g.green, false)
+      state.probeFailed -> Triple("Protocol not detected", g.orange, false)
+      else -> Triple("Detecting protocol…", g.accent, true)
+    }
+    is PicunConnection.State.Connecting -> Triple("Connecting…", g.accent, true)
+    is PicunConnection.State.Discovering -> Triple("Setting up…", g.accent, true)
+    is PicunConnection.State.Reconnecting -> Triple("Reconnecting (${c.attempt})…", g.orange, true)
+    is PicunConnection.State.Disconnected, is PicunConnection.State.Failed -> Triple("Offline", g.red, false)
+    is PicunConnection.State.Idle -> Triple("Not connected", g.textTertiary, false)
   }
 }
 
 @Composable
 private fun UnknownModelCard(state: AppUiState, vm: AppViewModel) {
+  val g = Glass.colors
   SectionCard(
     title = "Unrecognized model",
     subtitle = "Product ${state.advert?.productType ?: "?"}/${state.advert?.productNumber ?: "?"}",
+    icon = Icons.Rounded.Science,
+    iconColor = g.orange,
+    tint = g.orange.copy(alpha = 0.08f),
   ) {
     Text(
       if (state.controlsEnabled) {
@@ -399,13 +400,17 @@ private fun UnknownModelCard(state: AppUiState, vm: AppViewModel) {
           "Queries are safe and show what the earbuds report."
       },
       style = MaterialTheme.typography.bodyMedium,
+      color = g.textPrimary,
     )
     if (!state.controlsEnabled) {
-      OutlinedButton(
+      GlassButton(
+        "Enable experimental controls",
         onClick = vm::enableExperimentalControls,
         enabled = state.family != null,
+        style = GlassButtonStyle.Tinted,
+        accent = g.orange,
         modifier = Modifier.fillMaxWidth(),
-      ) { Text("Enable experimental controls") }
+      )
     }
     InfoText("Open Diagnostics to see every reply and help map this model.")
   }
@@ -413,57 +418,63 @@ private fun UnknownModelCard(state: AppUiState, vm: AppViewModel) {
 
 @Composable
 private fun SettingsCard(state: AppUiState, vm: AppViewModel, onRename: () -> Unit) {
-  SectionCard(title = "Device settings", subtitle = "Local preferences and persistent earbud settings.") {
+  SectionCard(
+    title = "Device settings",
+    subtitle = "Local preferences and persistent earbud settings.",
+    icon = Icons.Rounded.Tune,
+    iconColor = Color(0xFF8E8E93),
+  ) {
     if (state.has(Feature.GAME_MODE)) {
       SwitchRow(
         title = "Re-apply low latency on connect",
-        description = "Off by default: we have not confirmed whether the earbuds remember game mode " +
+        description = "Off by default: it is not confirmed whether the earbuds remember game mode " +
           "after a power cycle.",
         checked = state.autoApplyGameMode,
         onCheckedChange = vm::setAutoApplyGameMode,
       )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      OutlinedButton(
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      GlassButton(
+        "Rename",
         onClick = onRename,
         enabled = state.isReady && state.controlsEnabled,
-      ) { Text("Rename earbuds") }
-      OutlinedButton(
+        style = GlassButtonStyle.Glass,
+        icon = Icons.Rounded.Edit,
+        modifier = Modifier.weight(1f),
+      )
+      GlassButton(
+        "Disconnect",
         onClick = vm::disconnect,
         enabled = state.activeAddress != null,
-      ) { Text("Disconnect") }
+        style = GlassButtonStyle.Glass,
+        icon = Icons.Rounded.LinkOff,
+        modifier = Modifier.weight(1f),
+      )
     }
-    InfoText("Android's own Bluetooth settings still control pairing. This app never unpairs unless you ask it to.")
+    InfoText(
+      "Android's own Bluetooth settings still control pairing. This app never unpairs unless you ask it to.",
+      modifier = Modifier.padding(top = 2.dp),
+    )
   }
 }
 
 @Composable
 private fun ModelInfoCard(state: AppUiState) {
+  val g = Glass.colors
   val model = state.model ?: return
-  SectionCard(title = "Model details", subtitle = model.category.ifBlank { null }) {
+  SectionCard(
+    title = "Model details",
+    subtitle = model.category.ifBlank { null },
+    icon = Icons.Rounded.Inventory2,
+    iconColor = g.teal,
+  ) {
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-      Column {
-        Text("Catalogue ID", style = MaterialTheme.typography.labelSmall)
-        Text("${model.id}", style = MaterialTheme.typography.bodyMedium)
-      }
-      Column {
-        Text("Product", style = MaterialTheme.typography.labelSmall)
-        Text("${model.deviceModel}/${model.deviceNo}", style = MaterialTheme.typography.bodyMedium)
-      }
-      Column {
-        Text("Status", style = MaterialTheme.typography.labelSmall)
-        Text(
-          if (model.isDelisted) "Delisted" else "Listed",
-          style = MaterialTheme.typography.bodyMedium,
-        )
-      }
+      DetailValue("Catalogue ID", "${model.id}")
+      DetailValue("Product", "${model.deviceModel}/${model.deviceNo}")
+      DetailValue("Status", if (model.isDelisted) "Delisted" else "Listed")
     }
     if (model.bluetoothName.isNotBlank()) {
-      Text(
-        "Advertised as “${model.bluetoothName}”",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      InfoText("Advertised as “${model.bluetoothName}”")
     }
     if (model.isDelisted) {
       InfoText(
@@ -477,56 +488,67 @@ private fun ModelInfoCard(state: AppUiState) {
 
 @Composable
 private fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-  var name by remember { mutableStateOf(currentName) }
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Rename earbuds") },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-          "This is written to the earbuds and survives restarts. Use 1–15 plain ASCII characters. " +
-            "The connection may drop while the name is applied.",
-          style = MaterialTheme.typography.bodySmall,
-        )
-        OutlinedTextField(
-          value = name,
-          onValueChange = { name = it.take(15) },
-          label = { Text("Bluetooth name") },
-          singleLine = true,
-          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        )
-      }
-    },
-    confirmButton = {
-      TextButton(
-        onClick = { onConfirm(name) },
-        enabled = name.trim().length in 1..15,
-      ) { Text("Rename") }
-    },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-  )
+  val g = Glass.colors
+  var name by rememberSaveable { mutableStateOf(currentName.take(15)) }
+  val valid = name.trim().length in 1..15 && name.trim().all { it.code in 0x20..0x7E }
+  GlassAlert(
+    title = "Rename earbuds",
+    onDismiss = onDismiss,
+    confirmLabel = "Rename",
+    confirmEnabled = valid,
+    onConfirm = { onConfirm(name) },
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Text(
+        "This is written to the earbuds and survives restarts. Use 1–15 plain ASCII characters. " +
+          "The connection may drop while the name is applied.",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      OutlinedTextField(
+        value = name,
+        onValueChange = { name = it.take(15) },
+        label = { Text("Bluetooth name") },
+        singleLine = true,
+        isError = name.isNotEmpty() && !valid,
+        supportingText = { Text("${name.length}/15") },
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+          focusedBorderColor = g.accent,
+          unfocusedBorderColor = g.separator,
+          cursorColor = g.accent,
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+      )
+    }
+  }
 }
 
 @Composable
 private fun AboutDialog(onDismiss: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Picun Control") },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Unofficial, offline control app for Picun earbuds.", fontWeight = FontWeight.SemiBold)
-        Text("• No internet permission\n• No account or login\n• No location permission on Android 12+\n• No analytics or ads")
-        Text(
-          "The BLE protocol was reverse-engineered from the official app and this project's " +
-            "documentation. Some features are still unverified on hardware.",
-          style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-          "Not affiliated with Picun. “Picun” is used only to describe compatibility.",
-          style = MaterialTheme.typography.bodySmall,
-        )
-      }
-    },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-  )
+  val g = Glass.colors
+  GlassAlert(
+    title = "Picun Control",
+    onDismiss = onDismiss,
+    confirmLabel = "Close",
+    onConfirm = onDismiss,
+    dismissLabel = null,
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Text(
+        "Unofficial, offline control app for Picun earbuds.",
+        style = MaterialTheme.typography.titleSmall,
+        color = g.textPrimary,
+      )
+      Text("• No internet permission\n• No account or login\n• No location permission on Android 12+\n• No analytics or ads")
+      Text(
+        "The BLE protocol was reverse-engineered from the official app and this project's " +
+          "documentation. Some features are still unverified on hardware.",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      Text(
+        "Not affiliated with Picun. “Picun” is used only to describe compatibility.",
+        style = MaterialTheme.typography.bodySmall,
+      )
+    }
+  }
 }

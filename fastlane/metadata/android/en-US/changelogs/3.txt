@@ -1,0 +1,5 @@
+- New frosted-glass design: translucent cards, blurred top bars (Android 12+), quick-control tiles, battery rings, EQ curve, light and dark themes
+- Faster packet parsing (table-based CRC) and calmer scan list (batched updates, stable order)
+- Restarting a scan no longer fails; duplicate queued commands are merged
+- Permission prompt appears directly when tapping Scan
+- Much smaller release APK (R8 shrinking)

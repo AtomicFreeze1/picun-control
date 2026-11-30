@@ -11,8 +11,8 @@ android {
     applicationId = "io.github.picuncontrol"
     minSdk = 26
     targetSdk = 37
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 3
+    versionName = "1.2"
   }
 
   buildTypes {
@@ -64,6 +64,8 @@ dependencies {
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.material.icons.core)
+  // Rounded icon set for the glass UI; R8 strips every unused icon from release builds.
+  implementation(libs.androidx.compose.material.icons.extended)
   // Bundled model database (JSON asset)
   implementation(libs.kotlinx.serialization.json)
   // Tooling
