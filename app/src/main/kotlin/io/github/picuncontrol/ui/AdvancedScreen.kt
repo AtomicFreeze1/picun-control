@@ -49,8 +49,8 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
   val context = LocalContext.current
   val clipboard = context.getSystemService(ClipboardManager::class.java)
   val family = state.family
-  var probesOpen by rememberSaveable { mutableStateOf(false) }
-
+val isF8Max = state.model?.id == 111 || state.model?.id == 131
+var probesOpen by rememberSaveable { mutableStateOf(false) }
   val queries = if (family == null) {
     emptyList()
   } else {
@@ -158,10 +158,33 @@ fun AdvancedScreen(state: AppUiState, vm: AppViewModel) {
       }
 
       item {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        SectionCard(
+          title = "Experimental F8 Max light test",
+          subtitle = "Test values 0, 1 and 2 individually.",
         ) {
+          InfoText(
+            "The meaning of these values is unverified. " +
+              "Test one value at a time and observe the LED."
+          )
+
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 1, 2).forEach { value ->
+              OutlinedButton(
+                onClick = { vm.setLightMode(value) },
+                enabled = state.isReady && isF8Max && family == Family.A,
+                modifier = Modifier.weight(1f),
+              ) {
+                Text("Send $value")
+              }
+            }
+          }
+        }
+      }
+       item {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
           Text(
             "Raw log (${state.log.size})",
             style = MaterialTheme.typography.titleSmall,
