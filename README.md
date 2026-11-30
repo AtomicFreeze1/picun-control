@@ -145,7 +145,8 @@ reply work; the reply carries the single headphone battery in the "left" slot (s
 The percentage matches the level Android receives from the headset (both 30 %).
 Head tracking (0x7D) reports on once spatial audio is enabled, and recentering (0x7E 01) is
 acknowledged by the device with a 0x7E reply. The F8 Max answers transparency/ANC level queries
-with level 0, so the app shows the last level it sent there.
+with level 0, so the app shows the last level it sent there. The find sound (0x6F) plays audibly on the
+F8 Max (confirmed by ear).
 
 Only two things are confirmed by ear on real ANC-05Max hardware: the BLE service/characteristics
 and the game-mode toggle (`FC FA 01 78 01 D8` / `FC FA 01 78 00 86`). Everything else is
