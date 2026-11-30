@@ -166,6 +166,7 @@
     <string name="level_high">High</string>
     <string name="level_low">Low</string>
     <string name="level_medium">Medium</string>
+    <string name="level_not_reported">The headphones don’t report this level back, so the level last sent is shown. Listen for the change after tapping.</string>
     <string name="light_gradient">Gradient</string>
     <string name="light_steady">Steady</string>
     <string name="light_subtitle">Lighting effect on the headphones.</string>

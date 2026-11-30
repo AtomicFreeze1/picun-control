@@ -163,6 +163,7 @@
     <string name="level_high">Høj</string>
     <string name="level_low">Lav</string>
     <string name="level_medium">Mellem</string>
+    <string name="level_not_reported">Høretelefonerne rapporterer ikke dette niveau tilbage, så det senest sendte niveau vises. Lyt efter ændringen, når du har trykket.</string>
     <string name="light_gradient">Farveskift</string>
     <string name="light_steady">Konstant</string>
     <string name="light_subtitle">Lyseffekt på høretelefonerne.</string>

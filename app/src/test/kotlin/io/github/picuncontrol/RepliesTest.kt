@@ -60,6 +60,16 @@ class RepliesTest {
     assertEquals(16, noise.level)
   }
 
+  @Test fun transparencyReplyWithoutLevel() {
+    // F8Max-style answer: transparency mode, level byte 0 or missing.
+    val zero = Replies.noise(Protocol.parse(Protocol.legacy(0x76, 2, 0, 0))!!)!!
+    assertEquals(NoiseMode.TRANSPARENCY, zero.mode)
+    assertEquals(0, zero.level)
+    val short = Replies.noise(Protocol.parse(Protocol.legacy(0x76, 2))!!)!!
+    assertEquals(NoiseMode.TRANSPARENCY, short.mode)
+    assertEquals(0, short.level)
+  }
+
   @Test fun noiseFamilyB() {
     assertEquals(NoiseMode.OFF, Replies.noise(reply("040101010006EC7A"))!!.mode)
     assertEquals(NoiseMode.ANC, Replies.noise(reply("0401010100006C78"))!!.mode)

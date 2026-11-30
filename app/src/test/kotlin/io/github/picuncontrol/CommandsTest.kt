@@ -1,6 +1,7 @@
 package io.github.picuncontrol
 
 import io.github.picuncontrol.protocol.Commands
+import io.github.picuncontrol.protocol.Protocol
 import io.github.picuncontrol.protocol.Commands.NoiseMode
 import io.github.picuncontrol.protocol.Protocol.Family
 import io.github.picuncontrol.protocol.toHex
@@ -78,6 +79,23 @@ class CommandsTest {
     check("FCFA019202A8", Commands.setLight(Family.A, 2))
     check("FCFA0095AA", Commands.queryWallpaper(Family.A))
     check("FCFA0295010328", Commands.setWallpaper(Family.A, 3))
+  }
+
+  @Test fun transparencyAndAncLevelsEncodeTheLevelByte() {
+    // Payload [mode, scene, level]; transparency low/medium/high = 2/8/14.
+    for (level in listOf(2, 8, 14)) {
+      val bytes = Commands.setNoise(Family.A, NoiseMode.TRANSPARENCY, level, 0)
+      val parsed = Protocol.parse(bytes)!!
+      assertEquals("76", parsed.command)
+      assertEquals(listOf(2, 0, level), parsed.payload.map { it.toInt() and 0xFF })
+    }
+    // ANC strength presets keep the scene byte.
+    for (level in listOf(1, 3, 6, 9, 12, 16)) {
+      val parsed = Protocol.parse(Commands.setNoise(Family.A, NoiseMode.ANC, level, 4))!!
+      assertEquals(listOf(1, 4, level), parsed.payload.map { it.toInt() and 0xFF })
+    }
+    // Out-of-range levels are clamped, never sent raw.
+    assertEquals(16, Protocol.parse(Commands.setNoise(Family.A, NoiseMode.ANC, 99, 0))!!.u8(2))
   }
 
   @Test fun familyBBytes() {

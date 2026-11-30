@@ -272,7 +272,10 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
   val noise = state.values.noise
   val familyA = state.family == Family.A
   val ancPresets = listOf(1, 3, 6, 9, 12, 16)
-  val level = noise?.level ?: 14
+  // Prefer the reported ANC level; if the device answers 0, keep the level last sent so the
+  // slider does not jump back to "low" after every change.
+  val ancReported = noise?.level?.takeIf { noise.mode == NoiseMode.ANC && it in 1..16 }
+  val level = ancReported ?: state.sentAncLevel ?: 14
   var levelSlider by remember(level) { mutableFloatStateOf(nearestAncIndex(level).toFloat()) }
 
   SectionCard(
@@ -315,6 +318,9 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
         Text(stringResource(R.string.level_low), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
         Text(stringResource(R.string.level_high), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
       }
+      if (ancReported == null && state.sentAncLevel != null) {
+        InfoText(stringResource(R.string.level_not_reported))
+      }
       GlassButton(
         if (state.adaptiveDetecting) stringResource(R.string.adaptive_running) else stringResource(R.string.action_adaptive),
         onClick = vm::startAdaptiveNoise,
@@ -330,18 +336,20 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
     }
 
     if (familyA && noise?.mode == NoiseMode.TRANSPARENCY) {
+      // Some models (e.g. F8Max) answer transparency with level 0. Then the level last sent
+      // is shown and labelled as such, instead of leaving the control looking dead.
+      val reported = TRANSPARENCY_LEVELS.indexOf(noise.level).takeIf { it >= 0 }
+      val sent = state.sentTransparencyLevel?.let { TRANSPARENCY_LEVELS.indexOf(it) }?.takeIf { it >= 0 }
       Text(stringResource(R.string.transparency_level), style = MaterialTheme.typography.labelLarge, color = g.textPrimary)
       ChoiceRow(
         labels = listOf(stringResource(R.string.level_low), stringResource(R.string.level_medium), stringResource(R.string.level_high)),
-        selected = when (noise.level) {
-          2 -> 0
-          8 -> 1
-          14 -> 2
-          else -> null
-        },
+        selected = reported ?: sent,
         enabled = enabled,
-        onSelect = { index -> vm.setTransparencyLevel(listOf(2, 8, 14)[index]) },
+        onSelect = { index -> vm.setTransparencyLevel(TRANSPARENCY_LEVELS[index]) },
       )
+      if (reported == null) {
+        InfoText(stringResource(R.string.level_not_reported))
+      }
     }
 
     if (!familyA) {
@@ -349,6 +357,9 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
     }
   }
 }
+
+/** Transparency presets used by the official app: low, medium, high. */
+private val TRANSPARENCY_LEVELS = listOf(2, 8, 14)
 
 private fun nearestAncIndex(level: Int): Int {
   val presets = listOf(1, 3, 6, 9, 12, 16)

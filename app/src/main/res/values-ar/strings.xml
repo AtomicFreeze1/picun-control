@@ -163,6 +163,7 @@
     <string name="level_high">مرتفع</string>
     <string name="level_low">منخفض</string>
     <string name="level_medium">متوسط</string>
+    <string name="level_not_reported">لا تُبلغ السماعة عن هذا المستوى، لذا يُعرض آخر مستوى تم إرساله. استمع إلى التغيير بعد النقر.</string>
     <string name="light_gradient">متدرّجة</string>
     <string name="light_steady">ثابتة</string>
     <string name="light_subtitle">تأثير الإضاءة على السماعات.</string>

@@ -163,6 +163,7 @@
     <string name="level_high">Élevé</string>
     <string name="level_low">Faible</string>
     <string name="level_medium">Moyen</string>
+    <string name="level_not_reported">Le casque ne renvoie pas ce niveau ; le dernier niveau envoyé est donc affiché. Écoutez le changement après avoir touché.</string>
     <string name="light_gradient">Dégradé</string>
     <string name="light_steady">Fixe</string>
     <string name="light_subtitle">Effet lumineux des écouteurs.</string>

@@ -11,3 +11,4 @@
 - New Settings page (⋯ menu): device info, controls, app language, saved data (presets, last device, delete all), reset and info
 - Cleaner main page: device name shown once, sound controls first, no duplicate rename/disconnect entries
 - Diagnostics: read-only device analysis (Bluetooth services, manufacturer, model, firmware version)
+- Transparency level and ANC strength can be set on models that do not report the level back (e.g. F8Max)

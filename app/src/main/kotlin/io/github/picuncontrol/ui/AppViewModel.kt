@@ -102,6 +102,13 @@ data class AppUiState(
   val customPresets: List<EqPreset> = emptyList(),
   val autoApplyGameMode: Boolean = false,
   val adaptiveDetecting: Boolean = false,
+  /**
+   * Transparency level last sent. Shown only when the device's reply does not carry
+   * a level (some models answer 0), and labelled as "last sent" in the UI.
+   */
+  val sentTransparencyLevel: Int? = null,
+  /** ANC level last sent; same purpose as [sentTransparencyLevel]. */
+  val sentAncLevel: Int? = null,
   val log: List<PicunConnection.LogEntry> = emptyList(),
   val showAdvanced: Boolean = false,
   val showSettings: Boolean = false,
@@ -286,6 +293,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         adaptiveDetecting = false,
         showAdvanced = false,
         showSettings = false,
+        sentTransparencyLevel = null,
+        sentAncLevel = null,
         log = emptyList(),
         demo = false,
       )
@@ -354,6 +363,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         adaptiveDetecting = false,
         showAdvanced = false,
         showSettings = false,
+        sentTransparencyLevel = null,
+        sentAncLevel = null,
         demo = false,
       )
     }
@@ -717,7 +728,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val level = when (mode) {
       NoiseMode.OFF -> 0
       NoiseMode.ANC ->
-        if (current?.mode == NoiseMode.ANC) current.level.takeIf { it in 1..16 } ?: 14 else 14
+        (if (current?.mode == NoiseMode.ANC) current.level.takeIf { it in 1..16 } else null)
+          ?: _state.value.sentAncLevel ?: 14
       NoiseMode.TRANSPARENCY ->
         if (current?.mode == NoiseMode.TRANSPARENCY) {
           current.level.takeIf { it in listOf(2, 8, 14) } ?: 8
@@ -726,12 +738,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     val scene = if (family == Family.A && mode == NoiseMode.ANC) (current?.scene ?: 0) else 0
+    if (mode == NoiseMode.TRANSPARENCY) {
+      // Keep the user's previous choice when the device does not report one.
+      val reported = current?.level?.takeIf { current.mode == NoiseMode.TRANSPARENCY && it in listOf(2, 8, 14) }
+      val chosen = reported ?: _state.value.sentTransparencyLevel ?: level
+      _state.update { it.copy(sentTransparencyLevel = chosen) }
+      sendCommand(Commands.setNoise(family, mode, chosen, scene), Commands.queryNoise(family))
+      return
+    }
+    if (mode == NoiseMode.ANC) _state.update { it.copy(sentAncLevel = level) }
     sendCommand(Commands.setNoise(family, mode, level, scene), Commands.queryNoise(family))
   }
 
   fun setAncLevel(level: Int) {
     val family = familyForWrite() ?: return
     val safe = level.coerceIn(1, 16)
+    _state.update { it.copy(sentAncLevel = safe) }
     val scene = if (family == Family.A) (_state.value.values.noise?.scene ?: 0) else 0
     sendCommand(Commands.setNoise(family, NoiseMode.ANC, safe, scene), Commands.queryNoise(family))
   }
@@ -739,6 +761,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setTransparencyLevel(level: Int) {
     val family = familyForWrite() ?: return
     val safe = level.coerceIn(1, 16)
+    _state.update { it.copy(sentTransparencyLevel = safe) }
     sendCommand(Commands.setNoise(family, NoiseMode.TRANSPARENCY, safe, 0), Commands.queryNoise(family))
   }
 
@@ -1116,6 +1139,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           ),
           showAdvanced = false,
         showSettings = false,
+        sentTransparencyLevel = null,
+        sentAncLevel = null,
           demo = true,
         )
       }

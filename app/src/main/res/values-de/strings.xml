@@ -163,6 +163,7 @@
     <string name="level_high">Hoch</string>
     <string name="level_low">Niedrig</string>
     <string name="level_medium">Mittel</string>
+    <string name="level_not_reported">Der Kopfhörer meldet diese Stufe nicht zurück. Angezeigt wird deshalb die zuletzt gesendete Stufe – achte nach dem Tippen auf die hörbare Änderung.</string>
     <string name="light_gradient">Farbverlauf</string>
     <string name="light_steady">Dauerlicht</string>
     <string name="light_subtitle">Lichteffekt an den Kopfhörern.</string>

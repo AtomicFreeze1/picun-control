@@ -163,6 +163,7 @@
     <string name="level_high">Высокий</string>
     <string name="level_low">Низкий</string>
     <string name="level_medium">Средний</string>
+    <string name="level_not_reported">Наушники не сообщают этот уровень, поэтому показан последний отправленный уровень. Прислушайтесь к изменению после нажатия.</string>
     <string name="light_gradient">Градиент</string>
     <string name="light_steady">Постоянная</string>
     <string name="light_subtitle">Эффект подсветки наушников.</string>
