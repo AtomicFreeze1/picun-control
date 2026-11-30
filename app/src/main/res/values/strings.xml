@@ -41,6 +41,17 @@
     <string name="action_turn_on_bt">Turn on Bluetooth</string>
     <string name="adaptive_result">Last adaptive result: %1$d</string>
     <string name="adaptive_running">Adapting…</string>
+    <string name="ambient_channel">Ambient boost</string>
+    <string name="ambient_gain">Boost</string>
+    <string name="ambient_info">Only works while Bluetooth headphones are connected. Nothing is recorded, stored or sent.</string>
+    <string name="ambient_no_headphones">No Bluetooth headphones connected, so ambient boost was stopped (protects against feedback).</string>
+    <string name="ambient_notification">Your surroundings are played through the headphones.</string>
+    <string name="ambient_permission">Ambient boost needs microphone access. Allow it in the prompt or in the app settings.</string>
+    <string name="ambient_speech">Emphasise voices</string>
+    <string name="ambient_speech_desc">Brings out speech and reduces background noise.</string>
+    <string name="ambient_subtitle">Plays your surroundings through the headphones using this tablet’s or phone’s microphone – louder and clearer, e.g. for conversations. Slight delay.</string>
+    <string name="ambient_title">Ambient boost</string>
+    <string name="ambient_unavailable">The microphone could not be started. Close other apps that use it and try again.</string>
     <string name="analysis_firmware">Firmware</string>
     <string name="analysis_hardware">Hardware</string>
     <string name="analysis_manufacturer">Manufacturer</string>

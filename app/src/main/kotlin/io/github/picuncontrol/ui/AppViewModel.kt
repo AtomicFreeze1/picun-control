@@ -5,6 +5,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.picuncontrol.R
+import io.github.picuncontrol.audio.Ambient
+import io.github.picuncontrol.audio.AmbientSettings
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.ble.SystemBattery
 import io.github.picuncontrol.text.UiText
@@ -163,6 +165,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var adaptiveJob: Job? = null
 
   init {
+    Ambient.update(AmbientSettings(gainDb = prefs.ambientGainDb, speech = prefs.ambientSpeech))
     collectConnection()
     loadRepository()
   }
@@ -1107,6 +1110,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       return
     }
     connection.send(cmd)
+  }
+
+  /** Ambient boost settings; persisted and applied live by the audio thread. */
+  fun setAmbientGain(db: Int) {
+    val safe = db.coerceIn(0, AmbientSettings.MAX_GAIN_DB)
+    prefs.ambientGainDb = safe
+    Ambient.update(Ambient.settings.value.copy(gainDb = safe))
+  }
+
+  fun setAmbientSpeech(on: Boolean) {
+    prefs.ambientSpeech = on
+    Ambient.update(Ambient.settings.value.copy(speech = on))
   }
 
   /** Lets the UI surface a transient confirmation (e.g. "Log copied"). */

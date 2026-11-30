@@ -40,6 +40,17 @@
     <string name="action_turn_on_bt">Slå Bluetooth til</string>
     <string name="adaptive_result">Seneste adaptive resultat: %1$d</string>
     <string name="adaptive_running">Tilpasser …</string>
+    <string name="ambient_channel">Forstærk omgivelser</string>
+    <string name="ambient_gain">Forstærkning</string>
+    <string name="ambient_info">Virker kun, mens Bluetooth-høretelefoner er forbundet. Intet optages, gemmes eller sendes.</string>
+    <string name="ambient_no_headphones">Ingen Bluetooth-høretelefoner forbundet, så »Forstærk omgivelser« blev stoppet (beskytter mod rundkobling).</string>
+    <string name="ambient_notification">Dine omgivelser afspilles i høretelefonerne.</string>
+    <string name="ambient_permission">»Forstærk omgivelser« kræver adgang til mikrofonen. Tillad det i dialogen eller i appindstillingerne.</string>
+    <string name="ambient_speech">Fremhæv stemmer</string>
+    <string name="ambient_speech_desc">Fremhæver tale og dæmper baggrundsstøj.</string>
+    <string name="ambient_subtitle">Afspiller dine omgivelser i høretelefonerne via denne tablets eller telefons mikrofon – højere og tydeligere, f.eks. til samtaler. Let forsinkelse.</string>
+    <string name="ambient_title">Forstærk omgivelser</string>
+    <string name="ambient_unavailable">Mikrofonen kunne ikke startes. Luk andre apps, der bruger den, og prøv igen.</string>
     <string name="analysis_firmware">Firmware</string>
     <string name="analysis_hardware">Hardware</string>
     <string name="analysis_manufacturer">Producent</string>

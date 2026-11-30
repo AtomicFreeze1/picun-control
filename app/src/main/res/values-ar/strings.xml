@@ -40,6 +40,17 @@
     <string name="action_turn_on_bt">تشغيل البلوتوث</string>
     <string name="adaptive_result">آخر نتيجة للتكيّف: %1$d</string>
     <string name="adaptive_running">جارٍ التكيّف…</string>
+    <string name="ambient_channel">تضخيم الأصوات المحيطة</string>
+    <string name="ambient_gain">التضخيم</string>
+    <string name="ambient_info">يعمل فقط عندما تكون سماعة بلوتوث متصلة. لا يُسجَّل أي شيء ولا يُحفظ ولا يُرسَل.</string>
+    <string name="ambient_no_headphones">لا توجد سماعة بلوتوث متصلة، لذا أُوقف تضخيم الأصوات المحيطة (حماية من الصفير).</string>
+    <string name="ambient_notification">تُشغَّل الأصوات من حولك في السماعة.</string>
+    <string name="ambient_permission">يحتاج تضخيم الأصوات المحيطة إلى إذن الميكروفون. اسمح به في الطلب أو في إعدادات التطبيق.</string>
+    <string name="ambient_speech">إبراز الأصوات البشرية</string>
+    <string name="ambient_speech_desc">يُبرز الكلام ويخفّف ضوضاء الخلفية.</string>
+    <string name="ambient_subtitle">يشغّل الأصوات من حولك في السماعة عبر ميكروفون هذا الجهاز اللوحي أو الهاتف — بصوت أعلى وأوضح، مثلًا أثناء المحادثات. مع تأخير بسيط.</string>
+    <string name="ambient_title">تضخيم الأصوات المحيطة</string>
+    <string name="ambient_unavailable">تعذّر تشغيل الميكروفون. أغلق التطبيقات الأخرى التي تستخدمه وحاول مرة أخرى.</string>
     <string name="analysis_firmware">البرامج الثابتة</string>
     <string name="analysis_hardware">إصدار العتاد</string>
     <string name="analysis_manufacturer">الشركة المصنّعة</string>

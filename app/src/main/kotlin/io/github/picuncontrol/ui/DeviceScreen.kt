@@ -141,6 +141,8 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
     // Sound first (noise control, quick toggles, EQ, sound modes), then playback and
     // finding; configuration lives on the settings page behind the ⋯ menu.
     if (state.has(Feature.ANC)) item(key = "noise") { NoiseCard(state, vm) }
+    // Ambient boost through the phone/tablet microphone, right next to the noise controls.
+    item(key = "ambient") { AmbientCard(vm) }
 
     if (tiles.isNotEmpty()) {
       item(key = "tiles") {

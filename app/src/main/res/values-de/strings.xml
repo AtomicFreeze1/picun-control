@@ -40,6 +40,17 @@
     <string name="action_turn_on_bt">Bluetooth einschalten</string>
     <string name="adaptive_result">Letztes adaptives Ergebnis: %1$d</string>
     <string name="adaptive_running">Wird angepasst …</string>
+    <string name="ambient_channel">Umgebung verstärken</string>
+    <string name="ambient_gain">Verstärkung</string>
+    <string name="ambient_info">Funktioniert nur mit verbundenem Bluetooth-Kopfhörer. Es wird nichts aufgezeichnet, gespeichert oder gesendet.</string>
+    <string name="ambient_no_headphones">Kein Bluetooth-Kopfhörer verbunden – „Umgebung verstärken“ wurde beendet (Schutz vor Rückkopplung).</string>
+    <string name="ambient_notification">Deine Umgebung wird im Kopfhörer abgespielt.</string>
+    <string name="ambient_permission">„Umgebung verstärken“ braucht Zugriff auf das Mikrofon. Erlaube ihn in der Abfrage oder in den App-Einstellungen.</string>
+    <string name="ambient_speech">Stimmen hervorheben</string>
+    <string name="ambient_speech_desc">Betont Sprache und dämpft Hintergrundrauschen.</string>
+    <string name="ambient_subtitle">Spielt deine Umgebung über das Mikrofon dieses Tablets oder Smartphones im Kopfhörer ab – lauter und klarer, z. B. für Gespräche. Leichte Verzögerung.</string>
+    <string name="ambient_title">Umgebung verstärken</string>
+    <string name="ambient_unavailable">Das Mikrofon konnte nicht gestartet werden. Schließe andere Apps, die es nutzen, und versuche es erneut.</string>
     <string name="analysis_firmware">Firmware</string>
     <string name="analysis_hardware">Hardware</string>
     <string name="analysis_manufacturer">Hersteller</string>

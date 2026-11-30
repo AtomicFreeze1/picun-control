@@ -21,6 +21,9 @@ crash reporting. The model catalogue is bundled in the APK.
 - **Battery** — one ring for over-ear headphones, left/right for earbuds; refreshed every minute.
   Sources: the earbuds' own reply, the standard Bluetooth Battery Service (if offered) and the level
   Android receives over the audio link, shown as a cross-check.
+- **Ambient boost** — Live-Listen style: the phone/tablet microphone, filtered (rumble cut, optional
+  voice emphasis), amplified 0…20 dB and limited, played live to the Bluetooth headphones. Runs as a
+  foreground service with a notification and stops when the headphones disconnect.
 - **Volume**, play/pause/next/previous, spatial audio, prompt language.
 - **Find my earbuds**, mic mode, volume limit, leak-proof sound mode.
 - **Model-specific extras** — RGB light, heating, head tracking, touch controls, wear detection,
@@ -157,6 +160,8 @@ exists to change that: connect a model, tap the probes, and record the raw repli
 - Android 11 and older still require location permission for any BLE scan; the app never reads or
   stores location.
 - Local presets are stored in app-private `SharedPreferences`; Android backup is disabled.
+- Microphone (`RECORD_AUDIO`) is requested only when ambient boost is switched on. Audio goes straight
+  from the microphone to the headphones; nothing is recorded, stored or sent.
 - Optional “find my earbuds” is a beep on the earbuds, not a location log.
 
 ## Development

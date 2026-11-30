@@ -40,6 +40,17 @@
     <string name="action_turn_on_bt">Включить Bluetooth</string>
     <string name="adaptive_result">Последний результат адаптации: %1$d</string>
     <string name="adaptive_running">Адаптация…</string>
+    <string name="ambient_channel">Усиление окружения</string>
+    <string name="ambient_gain">Усиление</string>
+    <string name="ambient_info">Работает только при подключённых Bluetooth-наушниках. Ничего не записывается, не сохраняется и не отправляется.</string>
+    <string name="ambient_no_headphones">Bluetooth-наушники не подключены, поэтому «Усиление окружения» остановлено (защита от обратной связи).</string>
+    <string name="ambient_notification">Звуки вокруг вас воспроизводятся в наушниках.</string>
+    <string name="ambient_permission">Для «Усиления окружения» нужен доступ к микрофону. Разрешите его в запросе или в настройках приложения.</string>
+    <string name="ambient_speech">Выделять голоса</string>
+    <string name="ambient_speech_desc">Подчёркивает речь и снижает фоновый шум.</string>
+    <string name="ambient_subtitle">Воспроизводит звуки вокруг вас в наушниках через микрофон этого планшета или телефона — громче и чётче, например для разговоров. Небольшая задержка.</string>
+    <string name="ambient_title">Усиление окружения</string>
+    <string name="ambient_unavailable">Не удалось запустить микрофон. Закройте другие приложения, которые его используют, и повторите попытку.</string>
     <string name="analysis_firmware">Прошивка</string>
     <string name="analysis_hardware">Аппаратная версия</string>
     <string name="analysis_manufacturer">Производитель</string>

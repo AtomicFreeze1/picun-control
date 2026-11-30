@@ -1,0 +1,3 @@
+- New: Ambient boost – plays your surroundings through the headphones via the tablet's or phone's microphone, with adjustable boost (0–20 dB) and voice emphasis. Live only: nothing is recorded or stored
+- ANC and transparency now switch on at their strongest official level
+- Product names are shown with consistent spelling (e.g. "Picun F8 Max")

@@ -40,6 +40,17 @@
     <string name="action_turn_on_bt">Activer le Bluetooth</string>
     <string name="adaptive_result">Dernier résultat adaptatif : %1$d</string>
     <string name="adaptive_running">Adaptation…</string>
+    <string name="ambient_channel">Amplifier l’environnement</string>
+    <string name="ambient_gain">Amplification</string>
+    <string name="ambient_info">Fonctionne uniquement avec un casque Bluetooth connecté. Rien n’est enregistré, conservé ni envoyé.</string>
+    <string name="ambient_no_headphones">Aucun casque Bluetooth connecté ; « Amplifier l’environnement » a été arrêté (protection contre l’effet Larsen).</string>
+    <string name="ambient_notification">Votre environnement est diffusé dans le casque.</string>
+    <string name="ambient_permission">« Amplifier l’environnement » a besoin d’accéder au micro. Autorisez-le dans la demande ou dans les réglages de l’app.</string>
+    <string name="ambient_speech">Mettre les voix en avant</string>
+    <string name="ambient_speech_desc">Fait ressortir la parole et atténue le bruit de fond.</string>
+    <string name="ambient_subtitle">Diffuse votre environnement dans le casque grâce au micro de cette tablette ou de ce téléphone — plus fort et plus net, par exemple pour les conversations. Léger décalage.</string>
+    <string name="ambient_title">Amplifier l’environnement</string>
+    <string name="ambient_unavailable">Impossible de démarrer le micro. Fermez les autres apps qui l’utilisent et réessayez.</string>
     <string name="analysis_firmware">Micrologiciel</string>
     <string name="analysis_hardware">Matériel</string>
     <string name="analysis_manufacturer">Fabricant</string>
