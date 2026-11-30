@@ -1,0 +1,36 @@
+# F-Droid build metadata for Picun Control.
+#
+# This file is submitted as metadata/io.github.picuncontrol.yml in a merge request
+# to https://gitlab.com/fdroid/fdroiddata. F-Droid then builds the app from the
+# tagged source and signs it with F-Droid's own key; no developer key is needed.
+#
+# Optional, later: reproducible builds with the developer's signature. Publish the
+# release APK signed with your own key on GitHub, then add
+#   Binaries: https://github.com/AtomicFreeze1/picun-control/releases/download/v%v/app-release.apk
+#   AllowedAPKSigningKeys: <SHA-256 fingerprint of your key, lower case, no colons>
+# F-Droid then ships your signed APK if its own build is byte-identical.
+
+Categories:
+  - Connectivity
+  - System
+License: GPL-3.0-only
+SourceCode: https://github.com/AtomicFreeze1/picun-control
+IssueTracker: https://github.com/AtomicFreeze1/picun-control/issues
+
+AutoName: Picun Control
+
+RepoType: git
+Repo: https://github.com/AtomicFreeze1/picun-control.git
+
+Builds:
+  - versionName: '1.2'
+    versionCode: 3
+    commit: v1.2
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '1.2'
+CurrentVersionCode: 3

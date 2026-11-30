@@ -63,7 +63,8 @@ longer show it. The BLE service is still there.
 ## Install
 
 - **APK:** build it yourself with the instructions below (debug or release).
-- **F-Droid:** metadata is included under `fastlane/`; publication is pending.
+- **F-Droid:** store texts and screenshots are under `fastlane/`, the build recipe for the
+  `fdroiddata` merge request is `fdroid/io.github.picuncontrol.yml`; publication is pending.
 
 ## Build
 
@@ -75,6 +76,40 @@ Requirements: JDK 17+, Android SDK with API 37.
 ```
 
 No `local.properties` is committed; point `sdk.dir` at your Android SDK.
+
+### Release signing
+
+F-Droid builds the app from source and signs it with its own key, so the repository contains
+no signing setup that F-Droid needs. For your own releases (for example APKs attached to GitHub
+releases, or reproducible builds that F-Droid ships with your signature) use one fixed key:
+
+1. Create the key once, on your own computer (keep the file and passwords private and backed up;
+   if the key is lost, installed copies can no longer be updated):
+
+   ```bash
+   keytool -genkeypair -v -keystore picun-control-release.jks -storetype PKCS12 \
+     -alias picun-control -keyalg RSA -keysize 4096 -validity 10950
+   ```
+
+2. Put the file in the project root and create `keystore.properties` next to it:
+
+   ```properties
+   storeFile=picun-control-release.jks
+   storePassword=<your store password>
+   keyAlias=picun-control
+   keyPassword=<your key password>
+   ```
+
+   Both files are listed in `.gitignore` and must never be committed.
+
+3. Build: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+
+Without `keystore.properties` the release build stays unsigned (as F-Droid expects). The key's
+SHA-256 fingerprint for F-Droid's `AllowedAPKSigningKeys` is shown by
+`keytool -list -v -keystore picun-control-release.jks` (lower case, without colons).
+
+Switching an installed copy between differently signed builds (test APK, your key, F-Droid)
+requires uninstalling once; Android refuses updates signed with a different key.
 
 ## How it works
 

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -15,13 +17,38 @@ android {
     versionName = "1.2"
   }
 
+  // Release signing with the developer's own key, read from a local, git-ignored
+  // `keystore.properties` in the project root (see README > Release signing).
+  // Without that file the release build stays unsigned, which is what F-Droid expects:
+  // F-Droid builds from source and signs with its own key.
+  val keystoreProps = rootProject.file("keystore.properties")
+  val releaseSigning = if (keystoreProps.exists()) {
+    val props = Properties().apply { keystoreProps.inputStream().use { load(it) } }
+    signingConfigs.create("release") {
+      storeFile = rootProject.file(props.getProperty("storeFile"))
+      storePassword = props.getProperty("storePassword")
+      keyAlias = props.getProperty("keyAlias")
+      keyPassword = props.getProperty("keyPassword")
+    }
+  } else {
+    null
+  }
+
   buildTypes {
     release {
       // R8 shrinks the Compose/icon/serialization code to a fraction of the debug size.
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      if (releaseSigning != null) signingConfig = releaseSigning
     }
+  }
+
+  // F-Droid: no Google-signed dependency metadata block in the APK (it breaks
+  // reproducible builds and is flagged by F-Droid's scanner).
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
