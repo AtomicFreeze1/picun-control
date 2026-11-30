@@ -139,7 +139,7 @@
     <string name="feature_wear">Détection du port</string>
     <string name="feature_wind">Réduction du vent</string>
     <string name="find_idle">Émet un bip de localisation dans les écouteurs.</string>
-    <string name="find_playing">Émission d’un son de localisation…</string>
+    <string name="find_playing">Signal de localisation envoyé. Mettez d’abord la musique en pause : de nombreux casques n’émettent un bip que si rien n’est en lecture.</string>
     <string name="find_title">Localiser mes écouteurs</string>
     <string name="footer">Picun Control est une app non officielle, sans lien avec Picun. Sans compte, sans accès réseau, sans statistiques.</string>
     <string name="group_about">À propos</string>
@@ -200,6 +200,8 @@
     <string name="msg_demo">Mode démo — aucun appareil réel</string>
     <string name="msg_detect_failed">Impossible d’identifier le protocole. Vous pouvez relancer la détection.</string>
     <string name="msg_experimental_on">Commandes expérimentales activées pour cet appareil</string>
+    <string name="msg_find_ack">Le casque a confirmé le signal de localisation</string>
+    <string name="msg_find_sent">Signal de localisation envoyé au casque</string>
     <string name="msg_last_forgotten">Dernier appareil oublié</string>
     <string name="msg_name_ascii">Utilisez uniquement des caractères ASCII simples pour le nom Bluetooth</string>
     <string name="msg_name_length">Le nom doit comporter de 1 à 15 caractères</string>

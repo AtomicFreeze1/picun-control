@@ -460,7 +460,8 @@ fun FindCard(state: AppUiState, vm: AppViewModel) {
       GlassButton(
         stringResource(R.string.action_play_sound),
         onClick = { vm.beep(true) },
-        enabled = enabled && !state.values.beeping,
+        // Never locked: the device does not report whether it is beeping, so a retry must work.
+        enabled = enabled,
         accent = g.orange,
         modifier = Modifier.weight(1f),
       )

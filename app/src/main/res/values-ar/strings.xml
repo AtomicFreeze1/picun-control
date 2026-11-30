@@ -139,7 +139,7 @@
     <string name="feature_wear">استشعار الارتداء</string>
     <string name="feature_wind">تقليل ضوضاء الرياح</string>
     <string name="find_idle">يشغّل صفيرًا عبر السماعات لتحديد مكانها.</string>
-    <string name="find_playing">جارٍ تشغيل صوت التحديد…</string>
+    <string name="find_playing">تم إرسال إشارة البحث. أوقف الموسيقى مؤقتًا أولًا: كثير من السماعات لا تُصدر الصفير إلا عندما لا يُشغَّل شيء.</string>
     <string name="find_title">العثور على سماعاتي</string>
     <string name="footer">Picun Control تطبيق غير رسمي ولا يرتبط بشركة Picun. بلا حساب، وبلا إذن للشبكة، وبلا تحليلات.</string>
     <string name="group_about">حول</string>
@@ -200,6 +200,8 @@
     <string name="msg_demo">وضع العرض التوضيحي — لا يوجد جهاز حقيقي</string>
     <string name="msg_detect_failed">تعذّر التعرّف على البروتوكول. يمكنك إعادة المحاولة.</string>
     <string name="msg_experimental_on">تم تفعيل عناصر التحكم التجريبية لهذا الجهاز</string>
+    <string name="msg_find_ack">أكدت السماعة إشارة البحث</string>
+    <string name="msg_find_sent">تم إرسال إشارة البحث إلى السماعة</string>
     <string name="msg_last_forgotten">تم نسيان آخر جهاز</string>
     <string name="msg_name_ascii">استخدم حروف ASCII البسيطة فقط في اسم البلوتوث</string>
     <string name="msg_name_length">يجب أن يتكون الاسم من 1 إلى 15 حرفًا</string>

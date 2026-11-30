@@ -142,7 +142,7 @@
     <string name="feature_wear">Wear detection</string>
     <string name="feature_wind">Wind reduction</string>
     <string name="find_idle">Plays a locating beep through the headphones.</string>
-    <string name="find_playing">Playing a locating sound…</string>
+    <string name="find_playing">Find signal sent. Pause the music first: many headphones only beep when nothing is playing.</string>
     <string name="find_title">Find my headphones</string>
     <string name="footer">Picun Control is unofficial and not affiliated with Picun. No account, no network permission, no analytics.</string>
     <string name="group_about">About</string>
@@ -203,6 +203,8 @@
     <string name="msg_demo">Demo mode — no real device</string>
     <string name="msg_detect_failed">Could not identify the protocol. You can retry detection.</string>
     <string name="msg_experimental_on">Experimental controls enabled for this device</string>
+    <string name="msg_find_ack">The headphones confirmed the find signal</string>
+    <string name="msg_find_sent">Find signal sent to the headphones</string>
     <string name="msg_last_forgotten">Last device forgotten</string>
     <string name="msg_name_ascii">Use only plain ASCII characters for the Bluetooth name</string>
     <string name="msg_name_length">The name must be 1–15 characters long</string>

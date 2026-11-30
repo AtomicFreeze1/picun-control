@@ -139,7 +139,7 @@
     <string name="feature_wear">Registrering af brug</string>
     <string name="feature_wind">Vindstøjreduktion</string>
     <string name="find_idle">Afspiller en søgelyd i høretelefonerne.</string>
-    <string name="find_playing">Afspiller en søgelyd …</string>
+    <string name="find_playing">Søgesignal sendt. Sæt musikken på pause først: Mange høretelefoner bipper kun, når der ikke afspilles noget.</string>
     <string name="find_title">Find mine høretelefoner</string>
     <string name="footer">Picun Control er uofficiel og har ingen tilknytning til Picun. Ingen konto, ingen netværkstilladelse, ingen analyse.</string>
     <string name="group_about">Om</string>
@@ -200,6 +200,8 @@
     <string name="msg_demo">Demotilstand – ingen rigtig enhed</string>
     <string name="msg_detect_failed">Protokollen kunne ikke genkendes. Du kan prøve genkendelsen igen.</string>
     <string name="msg_experimental_on">Eksperimentel styring er slået til for denne enhed</string>
+    <string name="msg_find_ack">Høretelefonerne bekræftede søgesignalet</string>
+    <string name="msg_find_sent">Søgesignal sendt til høretelefonerne</string>
     <string name="msg_last_forgotten">Senest forbundne enhed er glemt</string>
     <string name="msg_name_ascii">Brug kun almindelige ASCII-tegn i Bluetooth-navnet</string>
     <string name="msg_name_length">Navnet skal være 1–15 tegn langt</string>

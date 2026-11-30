@@ -139,7 +139,7 @@
     <string name="feature_wear">Датчик ношения</string>
     <string name="feature_wind">Подавление ветра</string>
     <string name="find_idle">Воспроизводит звуковой сигнал в наушниках, чтобы их найти.</string>
-    <string name="find_playing">Воспроизводится звуковой сигнал…</string>
+    <string name="find_playing">Сигнал поиска отправлен. Сначала поставьте музыку на паузу: многие наушники подают сигнал, только когда ничего не воспроизводится.</string>
     <string name="find_title">Найти наушники</string>
     <string name="footer">Picun Control — неофициальное приложение, не связанное с Picun. Без аккаунта, без доступа к сети, без аналитики.</string>
     <string name="group_about">О приложении</string>
@@ -200,6 +200,8 @@
     <string name="msg_demo">Деморежим — реального устройства нет</string>
     <string name="msg_detect_failed">Не удалось определить протокол. Можно повторить попытку.</string>
     <string name="msg_experimental_on">Экспериментальное управление для этого устройства включено</string>
+    <string name="msg_find_ack">Наушники подтвердили сигнал поиска</string>
+    <string name="msg_find_sent">Сигнал поиска отправлен на наушники</string>
     <string name="msg_last_forgotten">Последнее устройство забыто</string>
     <string name="msg_name_ascii">Используйте в имени Bluetooth только символы ASCII</string>
     <string name="msg_name_length">Имя должно содержать от 1 до 15 символов</string>

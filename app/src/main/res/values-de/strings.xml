@@ -139,7 +139,7 @@
     <string name="feature_wear">Trageerkennung</string>
     <string name="feature_wind">Windreduzierung</string>
     <string name="find_idle">Spielt einen Suchton über die Kopfhörer ab.</string>
-    <string name="find_playing">Suchton wird abgespielt …</string>
+    <string name="find_playing">Suchsignal gesendet. Pausiere vorher die Musik: Viele Kopfhörer piepen nur, wenn gerade nichts abgespielt wird.</string>
     <string name="find_title">Kopfhörer suchen</string>
     <string name="footer">Picun Control ist inoffiziell und steht in keiner Verbindung zu Picun. Kein Konto, keine Netzwerkberechtigung, keine Analyse.</string>
     <string name="group_about">Info</string>
@@ -200,6 +200,8 @@
     <string name="msg_demo">Demomodus – kein echtes Gerät</string>
     <string name="msg_detect_failed">Das Protokoll konnte nicht erkannt werden. Du kannst die Erkennung wiederholen.</string>
     <string name="msg_experimental_on">Experimentelle Steuerung für dieses Gerät aktiviert</string>
+    <string name="msg_find_ack">Der Kopfhörer hat das Suchsignal bestätigt</string>
+    <string name="msg_find_sent">Suchsignal an den Kopfhörer gesendet</string>
     <string name="msg_last_forgotten">Zuletzt verbundenes Gerät vergessen</string>
     <string name="msg_name_ascii">Verwende für den Bluetooth-Namen nur einfache ASCII-Zeichen</string>
     <string name="msg_name_length">Der Name muss 1–15 Zeichen lang sein</string>

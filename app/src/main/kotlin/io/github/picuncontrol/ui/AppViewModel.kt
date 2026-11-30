@@ -142,6 +142,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val connection = PicunConnection(app)
   private val systemBattery = SystemBattery(app)
   private var batteryJob: Job? = null
+  private var beepJob: Job? = null
   private var repository = ModelRepository.empty()
 
   private val _state = MutableStateFlow(
@@ -584,6 +585,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       "92" -> Replies.lightMode(reply)?.let { v -> update { it.copy(lightMode = v) } }
       "93" -> Replies.heating(reply)?.let { v -> update { it.copy(heating = v) } }
       "83" -> Replies.onOff(reply)?.let { on -> update { it.copy(somatosensory = on) } }
+      // A 0x6F reply acknowledges the find-my-headphones command.
+      "6F" -> _messages.tryEmit(UiText.Res(R.string.msg_find_ack))
       // Some firmware acknowledges recentering with its own 0x7E reply.
       "7E" -> _messages.tryEmit(UiText.Res(R.string.msg_recenter_ack))
       "7D" -> Replies.onOff(reply)?.let { on ->
@@ -1003,10 +1006,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sendCommand(Commands.setSleep(family, on), Commands.querySleep(family))
   }
 
+  /**
+   * Find-my-headphones. The protocol has no "is beeping" state, so the UI only shows
+   * that the command was sent, for a limited time, and never blocks a retry.
+   */
   fun beep(on: Boolean) {
     val family = familyForWrite() ?: return
     connection.send(Commands.beep(family, on))
+    beepJob?.cancel()
     update { it.copy(beeping = on) }
+    if (on) {
+      _messages.tryEmit(UiText.Res(R.string.msg_find_sent))
+      beepJob = viewModelScope.launch {
+        delay(BEEP_HINT_MS)
+        update { it.copy(beeping = false) }
+      }
+    }
   }
 
   fun playPause() {
@@ -1218,6 +1233,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     const val MAX_LOG_LINES = 300
     const val BATTERY_POLL_MS = 60_000L
     const val SPATIAL_STEP_MS = 350L
+    const val BEEP_HINT_MS = 15_000L
   }
 }
 
