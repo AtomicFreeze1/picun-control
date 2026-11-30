@@ -211,6 +211,8 @@
     <string name="msg_preset_saved">Préréglage « %1$s » enregistré</string>
     <string name="msg_protocol_family">Protocole : famille %1$s</string>
     <string name="msg_protocol_pending">Protocole pas encore détecté</string>
+    <string name="msg_recenter_ack">Le casque a confirmé le recentrage</string>
+    <string name="msg_recentered">Recentrage envoyé — le son est réaligné sur la direction de votre regard</string>
     <string name="msg_reconnect_failed">Reconnexion impossible : %1$s</string>
     <string name="msg_reconnecting">Connexion perdue — reconnexion (%1$d)…</string>
     <string name="msg_rename_sent">Nouveau nom envoyé</string>
@@ -265,6 +267,7 @@
     <string name="protocol_family">famille %1$s</string>
     <string name="protocol_not_detected">non détecté</string>
     <string name="quick_controls">Commandes rapides</string>
+    <string name="recenter_hint">Regardez droit devant vous, puis touchez « Recentrer ». Vous n’entendez une différence que si le son s’était décalé d’un côté.</string>
     <string name="rename_body">Le nom est enregistré dans les écouteurs et conservé après un redémarrage. Utilisez de 1 à 15 caractères ASCII simples (lettres latines, chiffres, ponctuation). La connexion peut être interrompue pendant l’application du nom.</string>
     <string name="rename_label">Nom Bluetooth</string>
     <string name="reset_body">La commande officielle de réinitialisation sera envoyée. Les associations, l’égaliseur et tous les réglages enregistrés dans les écouteurs seront effacés, et la connexion Bluetooth actuelle peut être interrompue. L’app ne peut pas annuler cette action.</string>

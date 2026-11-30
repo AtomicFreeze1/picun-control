@@ -648,6 +648,7 @@ fun SpatialAudioCard(state: AppUiState, vm: AppViewModel) {
         style = GlassButtonStyle.Glass,
         modifier = Modifier.fillMaxWidth(),
       )
+      InfoText(stringResource(R.string.recenter_hint))
     }
     if (state.headTrackingNotApplied) {
       InfoText(stringResource(R.string.head_not_applied))

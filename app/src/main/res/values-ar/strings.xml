@@ -211,6 +211,8 @@
     <string name="msg_preset_saved">تم حفظ الإعداد المسبق «%1$s»</string>
     <string name="msg_protocol_family">البروتوكول: العائلة %1$s</string>
     <string name="msg_protocol_pending">لم يُتعرّف على البروتوكول بعد</string>
+    <string name="msg_recenter_ack">أكدت السماعة إعادة التوسيط</string>
+    <string name="msg_recentered">تم إرسال إعادة التوسيط — يُعاد ضبط الصوت وفق الاتجاه الذي تنظر إليه</string>
     <string name="msg_reconnect_failed">تعذّرت إعادة الاتصال: %1$s</string>
     <string name="msg_reconnecting">انقطع الاتصال — جارٍ إعادة الاتصال (%1$d)…</string>
     <string name="msg_rename_sent">تم إرسال الاسم الجديد</string>
@@ -265,6 +267,7 @@
     <string name="protocol_family">العائلة %1$s</string>
     <string name="protocol_not_detected">لم يُتعرّف عليه</string>
     <string name="quick_controls">عناصر التحكم السريع</string>
+    <string name="recenter_hint">انظر إلى الأمام مباشرة ثم انقر على «إعادة التوسيط». لن تسمع فرقًا إلا إذا كان الصوت قد انحرف إلى أحد الجانبين.</string>
     <string name="rename_body">يُحفظ الاسم في السماعات ويبقى بعد إعادة التشغيل. استخدم من 1 إلى 15 حرفًا من حروف ASCII البسيطة (حروف لاتينية وأرقام وعلامات ترقيم). قد ينقطع الاتصال أثناء تطبيق الاسم.</string>
     <string name="rename_label">اسم البلوتوث</string>
     <string name="reset_body">سيُرسَل أمر إعادة ضبط المصنع الرسمي. ستُمحى عمليات الإقران والمعادل وكل الإعدادات المحفوظة في السماعات، وقد ينقطع اتصال البلوتوث الحالي. لا يمكن للتطبيق التراجع عن ذلك.</string>

@@ -585,6 +585,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       "92" -> Replies.lightMode(reply)?.let { v -> update { it.copy(lightMode = v) } }
       "93" -> Replies.heating(reply)?.let { v -> update { it.copy(heating = v) } }
       "83" -> Replies.onOff(reply)?.let { on -> update { it.copy(somatosensory = on) } }
+      // Some firmware acknowledges recentering with its own 0x7E reply.
+      "7E" -> _messages.tryEmit(UiText.Res(R.string.msg_recenter_ack))
       "7D" -> Replies.onOff(reply)?.let { on ->
         _state.update { st ->
           val requested = st.requestedHeadTracking
@@ -966,7 +968,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun resetHeadTracking() {
     val family = familyForWrite() ?: return
-    sendCommand(Commands.resetHeadTracking(family), Commands.queryHeadTracking(family))
+    val cmd = Commands.resetHeadTracking(family)
+    sendCommand(cmd, Commands.queryHeadTracking(family))
+    // Recentering has no visible state; confirm that it was sent.
+    if (cmd != null) _messages.tryEmit(UiText.Res(R.string.msg_recentered))
   }
 
   fun setTouchControls(mode: Int) {

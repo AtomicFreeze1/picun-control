@@ -211,6 +211,8 @@
     <string name="msg_preset_saved">Пресет «%1$s» сохранён</string>
     <string name="msg_protocol_family">Протокол: семейство %1$s</string>
     <string name="msg_protocol_pending">Протокол ещё не определён</string>
+    <string name="msg_recenter_ack">Наушники подтвердили центрирование</string>
+    <string name="msg_recentered">Центрирование отправлено — звук выравнивается по направлению вашего взгляда</string>
     <string name="msg_reconnect_failed">Не удалось переподключиться: %1$s</string>
     <string name="msg_reconnecting">Соединение потеряно — повторное подключение (%1$d)…</string>
     <string name="msg_rename_sent">Новое имя отправлено</string>
@@ -265,6 +267,7 @@
     <string name="protocol_family">семейство %1$s</string>
     <string name="protocol_not_detected">не определён</string>
     <string name="quick_controls">Быстрые настройки</string>
+    <string name="recenter_hint">Посмотрите прямо перед собой и нажмите «Отцентрировать». Разницу слышно, только если звук до этого сместился в сторону.</string>
     <string name="rename_body">Имя сохраняется в наушниках и не сбрасывается после перезапуска. Используйте от 1 до 15 символов ASCII (латинские буквы, цифры, знаки препинания). Во время применения имени соединение может прерваться.</string>
     <string name="rename_label">Имя Bluetooth</string>
     <string name="reset_body">Будет отправлена официальная команда сброса. Сопряжения, эквалайзер и все сохранённые в наушниках настройки будут удалены, а текущее Bluetooth-соединение может прерваться. Приложение не сможет это отменить.</string>

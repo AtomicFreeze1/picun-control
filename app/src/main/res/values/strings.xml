@@ -214,6 +214,8 @@
     <string name="msg_preset_saved">Preset “%1$s” saved</string>
     <string name="msg_protocol_family">Protocol: Family %1$s</string>
     <string name="msg_protocol_pending">Protocol not detected yet</string>
+    <string name="msg_recenter_ack">The headphones confirmed recentering</string>
+    <string name="msg_recentered">Recenter sent – the sound is re-aligned to where you are facing</string>
     <string name="msg_reconnect_failed">Could not reconnect: %1$s</string>
     <string name="msg_reconnecting">Connection lost — reconnecting (%1$d)…</string>
     <string name="msg_rename_sent">New name sent</string>
@@ -268,6 +270,7 @@
     <string name="protocol_family">Family %1$s</string>
     <string name="protocol_not_detected">not detected</string>
     <string name="quick_controls">Quick controls</string>
+    <string name="recenter_hint">Look straight ahead, then tap Recenter. You only hear a change if the sound had drifted to one side.</string>
     <string name="rename_body">The name is written to the headphones and survives restarts. Use 1–15 plain ASCII characters (Latin letters, digits, punctuation). The connection may drop while the name is applied.</string>
     <string name="rename_label">Bluetooth name</string>
     <string name="reset_body">This sends the official factory-reset command. Pairings, EQ and all stored settings on the headphones will be erased, and the current Bluetooth connection may drop. The app cannot undo this.</string>

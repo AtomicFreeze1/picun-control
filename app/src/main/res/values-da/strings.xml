@@ -211,6 +211,8 @@
     <string name="msg_preset_saved">Forudindstillingen »%1$s« er gemt</string>
     <string name="msg_protocol_family">Protokol: Familie %1$s</string>
     <string name="msg_protocol_pending">Protokollen er endnu ikke genkendt</string>
+    <string name="msg_recenter_ack">Høretelefonerne bekræftede centreringen</string>
+    <string name="msg_recentered">Centreret igen – lyden justeres efter den retning, du kigger i</string>
     <string name="msg_reconnect_failed">Kunne ikke forbinde igen: %1$s</string>
     <string name="msg_reconnecting">Forbindelsen blev afbrudt – forbinder igen (%1$d) …</string>
     <string name="msg_rename_sent">Det nye navn er sendt</string>
@@ -265,6 +267,7 @@
     <string name="protocol_family">Familie %1$s</string>
     <string name="protocol_not_detected">ikke genkendt</string>
     <string name="quick_controls">Hurtige indstillinger</string>
+    <string name="recenter_hint">Kig lige frem, og tryk derefter på »Centrer igen«. Du hører kun en forskel, hvis lyden var drevet til den ene side.</string>
     <string name="rename_body">Navnet gemmes i høretelefonerne og bevares efter genstart. Brug 1–15 almindelige ASCII-tegn (latinske bogstaver, tal, tegnsætning). Forbindelsen kan blive afbrudt, mens navnet anvendes.</string>
     <string name="rename_label">Bluetooth-navn</string>
     <string name="reset_body">Dette sender den officielle kommando til fabriksnulstilling. Parringer, equalizer og alle gemte indstillinger i høretelefonerne slettes, og den aktuelle Bluetooth-forbindelse kan blive afbrudt. Appen kan ikke fortryde dette.</string>

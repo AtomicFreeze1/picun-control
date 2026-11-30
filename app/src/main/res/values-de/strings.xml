@@ -211,6 +211,8 @@
     <string name="msg_preset_saved">Voreinstellung „%1$s“ gespeichert</string>
     <string name="msg_protocol_family">Protokoll: Familie %1$s</string>
     <string name="msg_protocol_pending">Protokoll noch nicht erkannt</string>
+    <string name="msg_recenter_ack">Der Kopfhörer hat das Neu-Zentrieren bestätigt</string>
+    <string name="msg_recentered">Neu zentriert – der Klang wird an deiner aktuellen Blickrichtung ausgerichtet</string>
     <string name="msg_reconnect_failed">Neu verbinden nicht möglich: %1$s</string>
     <string name="msg_reconnecting">Verbindung verloren – neuer Verbindungsversuch (%1$d) …</string>
     <string name="msg_rename_sent">Neuer Name gesendet</string>
@@ -265,6 +267,7 @@
     <string name="protocol_family">Familie %1$s</string>
     <string name="protocol_not_detected">nicht erkannt</string>
     <string name="quick_controls">Schnellzugriff</string>
+    <string name="recenter_hint">Schau geradeaus und tippe dann auf „Neu zentrieren“. Hörbar ist das nur, wenn der Klang vorher zur Seite gewandert war.</string>
     <string name="rename_body">Der Name wird in den Kopfhörern gespeichert und bleibt nach Neustarts erhalten. Verwende 1–15 einfache ASCII-Zeichen (lateinische Buchstaben, Ziffern, Satzzeichen). Während der Name übernommen wird, kann die Verbindung abbrechen.</string>
     <string name="rename_label">Bluetooth-Name</string>
     <string name="reset_body">Damit wird der offizielle Befehl zum Zurücksetzen gesendet. Kopplungen, Equalizer und alle gespeicherten Einstellungen in den Kopfhörern werden gelöscht, und die aktuelle Bluetooth-Verbindung kann abbrechen. Die App kann das nicht rückgängig machen.</string>
