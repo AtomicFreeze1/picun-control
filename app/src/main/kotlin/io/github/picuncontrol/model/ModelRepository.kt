@@ -35,19 +35,25 @@ class ModelRepository private constructor(val models: List<PicunModel>) {
     byBluetoothName[key]?.let { return it }
     byName[key]?.let { return it }
     // Advertised names sometimes gain a suffix ("picun F2 LE"), so try prefix.
-    return models.firstOrNull {
-      it.bluetoothName.isNotBlank() && normalize(it.bluetoothName).let { n ->
-        key.startsWith(n) || n.startsWith(key)
-      }
-    }
+    return normalizedBluetoothNames.firstOrNull { (n, _) ->
+      key.startsWith(n) || n.startsWith(key)
+    }?.second
   }
 
-  fun findById(id: Int): PicunModel? = models.firstOrNull { it.id == id }
+  /** Pre-normalized names in catalogue order, so prefix lookups don't re-normalize per call. */
+  private val normalizedBluetoothNames: List<Pair<String, PicunModel>> =
+    models.filter { it.bluetoothName.isNotBlank() }.map { normalize(it.bluetoothName) to it }
+
+  private val byId: Map<Int, PicunModel> = buildMap { models.forEach { putIfAbsent(it.id, it) } }
+
+  fun findById(id: Int): PicunModel? = byId[id]
 
   private fun normalize(value: String): String =
-    value.trim().lowercase().replace(Regex("\\s+"), " ")
+    value.trim().lowercase().replace(WHITESPACE, " ")
 
   companion object {
+    private val WHITESPACE = Regex("\\s+")
+
     private val json = Json {
       ignoreUnknownKeys = true
       isLenient = true

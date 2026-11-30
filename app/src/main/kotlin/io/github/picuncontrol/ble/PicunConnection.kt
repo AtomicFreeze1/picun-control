@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * Plain Android BLE transport: scan, connect, discover ECD0, enable ECD1
@@ -99,6 +98,16 @@ class PicunConnection(private val context: Context) {
   private var manualDisconnect = true
   private var reconnectAttempt = 0
 
+  /**
+   * Bumped on every connect/disconnect. Delayed callbacks (timeouts, reconnects)
+   * capture it and bail out if a newer session started in the meantime.
+   */
+  private var session = 0
+
+  // Scan results arrive many times per second; collect them here and publish in batches.
+  private val scanResults = LinkedHashMap<String, ScanDevice>()
+  private var scanPublishPending = false
+
   // GATT allows one outstanding operation. We serialize writes and pace them.
   private val ops = ArrayDeque<ByteArray>()
   private var currentOp: ByteArray? = null
@@ -122,6 +131,9 @@ class PicunConnection(private val context: Context) {
       emitInfo("Bluetooth is off")
       return
     }
+    // Starting twice with the same callback fails with SCAN_FAILED_ALREADY_STARTED.
+    if (_scanning.value) runCatching { scanner.stopScan(scanCallback) }
+    scanResults.clear()
     _devices.value = emptyList()
     _scanning.value = true
     val settings = ScanSettings.Builder()
@@ -161,6 +173,7 @@ class PicunConnection(private val context: Context) {
 
     override fun onScanFailed(errorCode: Int) {
       main.post {
+        main.removeCallbacks(scanTimeout)
         _scanning.value = false
         emitInfo("Scan failed (code $errorCode)")
       }
@@ -184,7 +197,6 @@ class PicunConnection(private val context: Context) {
 
     val picunLike = advert != null || hasService || name.contains("picun", ignoreCase = true)
     if (!picunLike) return
-    if (name.isEmpty() && advert == null && !hasService) return
 
     val address = result.device.address
     val device = ScanDevice(
@@ -195,25 +207,29 @@ class PicunConnection(private val context: Context) {
       hasPicunService = hasService,
     )
     main.post {
-      _devices.update { current ->
-        val existing = current.indexOfFirst { it.address == address }
-        val next = current.toMutableList()
-        if (existing >= 0) {
-          val old = next[existing]
-          next[existing] = device.copy(
-            name = device.name.takeUnless { it == "Picun device" } ?: old.name,
-            advert = device.advert ?: old.advert,
-          )
-        } else {
-          next += device
-        }
-        next.sortedWith(
-          compareByDescending<ScanDevice> { it.advert != null }
-            .thenByDescending { it.name.contains("picun", ignoreCase = true) }
-            .thenByDescending { it.rssi },
+      if (!_scanning.value) return@post
+      val old = scanResults[address]
+      scanResults[address] = if (old == null) {
+        device
+      } else {
+        device.copy(
+          name = device.name.takeUnless { it == "Picun device" } ?: old.name,
+          advert = device.advert ?: old.advert,
+          hasPicunService = device.hasPicunService || old.hasPicunService,
         )
       }
+      schedulePublish()
     }
+  }
+
+  /** Coalesces bursts of scan results into one sorted list update every [SCAN_PUBLISH_MS]. */
+  private fun schedulePublish() {
+    if (scanPublishPending) return
+    scanPublishPending = true
+    main.postDelayed({
+      scanPublishPending = false
+      _devices.value = scanResults.values.sortedWith(SCAN_ORDER)
+    }, SCAN_PUBLISH_MS)
   }
 
   // ------------------------------------------------------------------ connect
@@ -221,6 +237,7 @@ class PicunConnection(private val context: Context) {
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
   fun connect(address: String) {
     stopScan()
+    session++
     manualDisconnect = false
     desiredAddress = address
     reconnectAttempt = 0
@@ -246,6 +263,7 @@ class PicunConnection(private val context: Context) {
         return
       }
     val newGatt = runCatching {
+      @Suppress("DEPRECATION")
       device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }.getOrNull()
     gatt = newGatt
@@ -262,6 +280,7 @@ class PicunConnection(private val context: Context) {
 
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
   fun disconnect() {
+    session++
     manualDisconnect = true
     desiredAddress = null
     reconnectAttempt = 0
@@ -278,9 +297,13 @@ class PicunConnection(private val context: Context) {
 
   fun close() {
     stopScan()
+    session++
     manualDisconnect = true
     desiredAddress = null
     closeGatt()
+    ops.clear()
+    currentOp = null
+    writing = false
     main.removeCallbacksAndMessages(null)
     _state.value = State.Idle
   }
@@ -468,8 +491,9 @@ class PicunConnection(private val context: Context) {
     val delay = RECONNECT_DELAYS_MS[reconnectAttempt - 1]
     _state.value = State.Reconnecting(reconnectAttempt)
     emitInfo("${reason ?: "Connection lost"} — retrying in ${delay / 1000}s")
+    val token = session
     main.postDelayed({
-      if (!manualDisconnect && desiredAddress == address) openGatt(address)
+      if (token == session && !manualDisconnect && desiredAddress == address) openGatt(address)
     }, delay)
   }
 
@@ -514,14 +538,25 @@ class PicunConnection(private val context: Context) {
   // ------------------------------------------------------------------ writes
 
   @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
-  fun send(bytes: ByteArray) {
+  /**
+   * Queues a write. With [coalesce], an identical packet that is still waiting in
+   * the queue is not queued twice: use it for idempotent queries/settings, never
+   * for media keys or other commands whose repetition is meaningful.
+   */
+  fun send(bytes: ByteArray, coalesce: Boolean = false) {
     if (Looper.myLooper() != Looper.getMainLooper()) {
-      main.post { send(bytes) }
+      val copy = bytes.copyOf()
+      main.post { send(copy, coalesce) }
       return
     }
     if (_state.value !is State.Ready) {
       emitInfo("Not connected; command not sent")
       return
+    }
+    if (coalesce && ops.any { it.contentEquals(bytes) }) return
+    if (ops.size >= MAX_QUEUED_OPS) {
+      emitInfo("Write queue full; dropping the oldest command")
+      ops.removeFirst()
     }
     ops.addLast(bytes.copyOf())
     pump()
@@ -603,6 +638,15 @@ class PicunConnection(private val context: Context) {
     const val NO_RESPONSE_ADVANCE_MS = 120L
     const val RETRY_DELAY_MS = 300L
     const val MAX_WRITE_RETRIES = 2
+    const val MAX_QUEUED_OPS = 64
+    const val SCAN_PUBLISH_MS = 250L
+    /**
+     * Identified devices first, then first-seen order. Sorting by RSSI made rows jump
+     * around while the user was trying to tap one; the sort is stable.
+     */
+    val SCAN_ORDER: Comparator<ScanDevice> =
+      compareByDescending<ScanDevice> { it.advert != null }
+        .thenByDescending { it.hasPicunService || it.name.contains("picun", ignoreCase = true) }
     val RECONNECT_DELAYS_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000)
   }
 }

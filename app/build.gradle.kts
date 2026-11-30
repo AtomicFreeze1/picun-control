@@ -17,7 +17,9 @@ android {
 
   buildTypes {
     release {
-      isMinifyEnabled = false
+      // R8 shrinks the Compose/icon/serialization code to a fraction of the debug size.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }

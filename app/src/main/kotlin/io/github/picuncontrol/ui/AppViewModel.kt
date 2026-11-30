@@ -66,6 +66,8 @@ data class AppUiState(
   val connection: PicunConnection.State = PicunConnection.State.Idle,
   val scanning: Boolean = false,
   val scanDevices: List<ScanDevice> = emptyList(),
+  /** Catalogue match per scanned address ("F8 · A"), resolved once per scan update. */
+  val scanLabels: Map<String, String> = emptyMap(),
   val activeAddress: String? = null,
   val advertisedName: String = "",
   val advert: AdvertInfo? = null,
@@ -137,28 +139,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (connectionState) {
           is PicunConnection.State.Ready -> onReady()
           is PicunConnection.State.Reconnecting -> {
-            sessionStarted = false
-            receivedReply = false
-            probeJob?.cancel()
-            adaptiveJob?.cancel()
-            _state.update { it.copy(adaptiveDetecting = false) }
+            endSession()
             _messages.tryEmit("Connection lost — reconnecting (${connectionState.attempt})…")
           }
           is PicunConnection.State.Failed -> {
-            sessionStarted = false
-            receivedReply = false
-            probeJob?.cancel()
-            adaptiveJob?.cancel()
-            _state.update { it.copy(adaptiveDetecting = false) }
+            endSession()
             _messages.tryEmit(connectionState.message)
           }
-          is PicunConnection.State.Disconnected -> {
-            sessionStarted = false
-            receivedReply = false
-            probeJob?.cancel()
-            adaptiveJob?.cancel()
-            _state.update { it.copy(adaptiveDetecting = false) }
-          }
+          is PicunConnection.State.Disconnected -> endSession()
           else -> Unit
         }
       }
@@ -167,14 +155,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       connection.replies.collect { reply -> handleReply(reply) }
     }
     viewModelScope.launch {
-      connection.devices.collect { devices -> _state.update { it.copy(scanDevices = devices) } }
+      connection.devices.collect { devices ->
+        val labels = devices.mapNotNull { device ->
+          knownModel(device)?.let { device.address to "${it.name} · Family ${it.family.name}" }
+        }.toMap()
+        _state.update { it.copy(scanDevices = devices, scanLabels = labels) }
+      }
     }
     viewModelScope.launch {
       connection.scanning.collect { scanning -> _state.update { it.copy(scanning = scanning) } }
     }
     viewModelScope.launch {
       connection.log.collect { entry ->
-        _state.update { it.copy(log = (listOf(entry) + it.log).take(MAX_LOG_LINES)) }
+        _state.update { st ->
+          val keep = st.log.size.coerceAtMost(MAX_LOG_LINES - 1)
+          val next = ArrayList<PicunConnection.LogEntry>(keep + 1)
+          next += entry
+          next.addAll(st.log.subList(0, keep))
+          st.copy(log = next)
+        }
       }
     }
   }
@@ -192,7 +191,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
       }
       repository = repo
-      _state.update { it.copy(repositoryLoaded = true) }
+      _state.update { st ->
+        st.copy(
+          repositoryLoaded = true,
+          scanLabels = st.scanDevices.mapNotNull { device ->
+            knownModel(device)?.let { device.address to "${it.name} · Family ${it.family.name}" }
+          }.toMap(),
+        )
+      }
       // If a device was selected while the catalogue was loading, resolve it now.
       val current = _state.value
       if (current.activeAddress != null && current.model == null) {
@@ -319,6 +325,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   // ------------------------------------------------------------- session
 
+  /** Transport went away: stop timers and forget transient state that needs a live link. */
+  private fun endSession() {
+    sessionStarted = false
+    receivedReply = false
+    probeJob?.cancel()
+    adaptiveJob?.cancel()
+    _state.update { it.copy(adaptiveDetecting = false, values = it.values.copy(beeping = false)) }
+  }
+
   private fun onReady() {
     val st = _state.value
     if (st.activeAddress == null) return
@@ -365,9 +380,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         delay(800)
         if (_state.value.isReady && _state.value.controlsEnabled) {
           val family = _state.value.family ?: return@launch
-          connection.send(Commands.setGameMode(family, true))
+          connection.send(Commands.setGameMode(family, true), coalesce = true)
           delay(400)
-          connection.send(Commands.queryGameMode(family))
+          connection.send(Commands.queryGameMode(family), coalesce = true)
         }
       }
     }
@@ -400,7 +415,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (st.has(Feature.WALLPAPER)) Commands.queryWallpaper(family)?.let(queries::add)
     if (st.has(Feature.PLAY_CONTROLS)) queries += Commands.queryPlayState(family)
     queries += Commands.queryName(family)
-    queries.forEach(connection::send)
+    // Coalesced: pressing refresh repeatedly must not pile up duplicate queries.
+    queries.forEach { connection.send(it, coalesce = true) }
   }
 
   fun refresh() {
@@ -548,7 +564,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       delay(10_000)
       _state.update { it.copy(adaptiveDetecting = false) }
       val family = _state.value.family ?: return@launch
-      if (_state.value.isReady) connection.send(Commands.queryNoise(family))
+      if (_state.value.isReady) connection.send(Commands.queryNoise(family), coalesce = true)
     }
   }
 
@@ -581,11 +597,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       _messages.tryEmit("This device does not support that control")
       return
     }
-    connection.send(cmd)
+    // Settings and queries are idempotent, so identical packets still waiting are merged.
+    connection.send(cmd, coalesce = true)
     if (refresh != null) {
       viewModelScope.launch {
         delay(refreshDelay)
-        if (_state.value.isReady) connection.send(refresh)
+        if (_state.value.isReady) connection.send(refresh, coalesce = true)
       }
     }
   }
@@ -796,7 +813,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     connection.send(if (playing == true) Commands.pause(family) else Commands.play(family))
     viewModelScope.launch {
       delay(500)
-      if (_state.value.isReady) connection.send(Commands.queryPlayState(family))
+      if (_state.value.isReady) connection.send(Commands.queryPlayState(family), coalesce = true)
     }
   }
 
@@ -825,7 +842,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _messages.tryEmit("Rename sent")
     viewModelScope.launch {
       delay(600)
-      if (_state.value.isReady) connection.send(Commands.queryName(family))
+      if (_state.value.isReady) connection.send(Commands.queryName(family), coalesce = true)
     }
   }
 

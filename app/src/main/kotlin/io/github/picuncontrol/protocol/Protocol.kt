@@ -80,66 +80,90 @@ object Protocol {
    * Parses and validates a notification. Returns null for anything that is not
    * an exact-length, CRC-correct frame. The official app never checks the CRC;
    * we deliberately do (PLAN.md safety rules).
+   *
+   * Works directly on the byte array (no boxing), because it runs for every
+   * notification on the Binder thread.
    */
   fun parse(bytes: ByteArray): Reply? {
     if (bytes.size < 5) return null
-    val b = bytes.map { it.toInt() and 0xFF }
-    return when {
-      b[0] == 0xFC && b[1] == 0xFA -> parseLegacy(b)
-      else -> parseAn03(b)
-    }
+    return if (bytes.u(0) == 0xFC && bytes.u(1) == 0xFA) parseLegacy(bytes) else parseAn03(bytes)
   }
 
-  private fun parseLegacy(b: List<Int>): Reply? {
-    if (b.size < 5) return null
-    val len = b[2]
+  private fun parseLegacy(b: ByteArray): Reply? {
+    val len = b.u(2)
     if (b.size != 4 + len + 1) return null
-    val expected = crc8Maxim(b.subList(0, b.size - 1).toIntArray())
-    if (expected != b.last()) return null
-    return Reply(Family.A, "%02X".format(b[3]), b.subList(4, 4 + len).toIntArray().toBytes())
+    if (crc8Maxim(b, 0, b.size - 1) != b.u(b.size - 1)) return null
+    return Reply(Family.A, hex2(b.u(3)), b.copyOfRange(4, 4 + len))
   }
 
-  private fun parseAn03(b: List<Int>): Reply? {
+  private fun parseAn03(b: ByteArray): Reply? {
     if (b.size < 7) return null
-    val len = b[3] or (b[4] shl 8)
+    val len = b.u(3) or (b.u(4) shl 8)
     if (b.size != 5 + len + 2) return null
-    val expected = crc16Arc(b.subList(0, b.size - 2).toIntArray())
-    if (b[b.size - 2] != (expected and 0xFF) || b[b.size - 1] != ((expected ushr 8) and 0xFF)) return null
-    return Reply(Family.B, "%02X%02X%02X".format(b[0], b[1], b[2]), b.subList(5, 5 + len).toIntArray().toBytes())
+    val expected = crc16Arc(b, 0, b.size - 2)
+    if (b.u(b.size - 2) != (expected and 0xFF) || b.u(b.size - 1) != ((expected ushr 8) and 0xFF)) return null
+    return Reply(Family.B, hex2(b.u(0)) + hex2(b.u(1)) + hex2(b.u(2)), b.copyOfRange(5, 5 + len))
   }
 
   // ---------------------------------------------------------------- checksums
 
+  /** Lookup tables: same polynomials as the bitwise definitions below, 8x fewer steps. */
+  private val CRC8_TABLE = IntArray(256) { i ->
+    var crc = i
+    repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0x8C else crc ushr 1 }
+    crc and 0xFF
+  }
+
+  private val CRC16_TABLE = IntArray(256) { i ->
+    var crc = i
+    repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0xA001 else crc ushr 1 }
+    crc and 0xFFFF
+  }
+
   /** CRC-8/MAXIM (Dallas 1-Wire), poly 0x31 reflected, init 0, no final XOR. */
-  fun crc8Maxim(bytes: ByteArray): Int = crc8Maxim(bytes.map { it.toInt() and 0xFF }.toIntArray())
+  fun crc8Maxim(bytes: ByteArray, from: Int = 0, to: Int = bytes.size): Int {
+    var crc = 0
+    for (i in from until to) crc = CRC8_TABLE[(crc xor bytes[i].toInt()) and 0xFF]
+    return crc
+  }
 
   fun crc8Maxim(bytes: IntArray): Int {
     var crc = 0
-    for (value in bytes) {
-      crc = crc xor (value and 0xFF)
-      repeat(8) {
-        crc = if (crc and 1 != 0) (crc ushr 1) xor 0x8C else crc ushr 1
-      }
-    }
-    return crc and 0xFF
+    for (value in bytes) crc = CRC8_TABLE[(crc xor value) and 0xFF]
+    return crc
   }
 
   /** CRC-16/ARC, poly 0x8005 reflected, init 0, no final XOR. */
-  fun crc16Arc(bytes: ByteArray): Int = crc16Arc(bytes.map { it.toInt() and 0xFF }.toIntArray())
+  fun crc16Arc(bytes: ByteArray, from: Int = 0, to: Int = bytes.size): Int {
+    var crc = 0
+    for (i in from until to) crc = (crc ushr 8) xor CRC16_TABLE[(crc xor bytes[i].toInt()) and 0xFF]
+    return crc and 0xFFFF
+  }
 
   fun crc16Arc(bytes: IntArray): Int {
     var crc = 0
-    for (value in bytes) {
-      crc = crc xor (value and 0xFF)
-      repeat(8) {
-        crc = if (crc and 1 != 0) (crc ushr 1) xor 0xA001 else crc ushr 1
-      }
-    }
+    for (value in bytes) crc = (crc ushr 8) xor CRC16_TABLE[(crc xor value) and 0xFF]
     return crc and 0xFFFF
   }
 }
 
-fun ByteArray.toHex(separator: String = ""): String =
-  joinToString(separator) { "%02X".format(it.toInt() and 0xFF) }
+private val HEX_DIGITS = "0123456789ABCDEF".toCharArray()
+
+private fun ByteArray.u(index: Int): Int = this[index].toInt() and 0xFF
+
+internal fun hex2(value: Int): String =
+  charArrayOf(HEX_DIGITS[(value ushr 4) and 0xF], HEX_DIGITS[value and 0xF]).concatToString()
+
+/** Upper-case hex without `String.format` (this runs for every logged packet). */
+fun ByteArray.toHex(separator: String = ""): String {
+  if (isEmpty()) return ""
+  val sb = StringBuilder(size * (2 + separator.length))
+  forEachIndexed { i, byte ->
+    if (i > 0) sb.append(separator)
+    val v = byte.toInt() and 0xFF
+    sb.append(HEX_DIGITS[v ushr 4]).append(HEX_DIGITS[v and 0xF])
+  }
+  return sb.toString()
+}
 
 private fun IntArray.toBytes(): ByteArray = ByteArray(size) { this[it].toByte() }
