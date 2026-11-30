@@ -42,8 +42,6 @@ data class PicunModel(
   /** Over-ear headphones have one battery, not a left and a right earbud. */
   val isOverEar: Boolean get() = category.contains("over-ear", ignoreCase = true)
 
-  val displayName: String get() = name.ifBlank { bluetoothName.ifBlank { "Picun device" } }
-
   companion object {
     val INDEX_PRESET_MODELS = setOf("0028", "0046", "0055", "0056", "0071", "0062", "0069", "0081")
     val DEVICE_PRESET_MODELS = setOf("0062", "0069", "0081")

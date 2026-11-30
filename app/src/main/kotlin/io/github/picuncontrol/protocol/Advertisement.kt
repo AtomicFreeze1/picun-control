@@ -53,13 +53,4 @@ object Advertisement {
     }
     return null
   }
-
-  fun companyIdOf(raw: ByteArray): Int? {
-    if (raw.size < 2) return null
-    return (raw[0].toInt() and 0xFF) or ((raw[1].toInt() and 0xFF) shl 8)
-  }
-
-  fun isKnownCompany(companyId: Int): Boolean =
-    companyId == COMPANY_LEGACY || companyId == COMPANY_AN03
-
 }

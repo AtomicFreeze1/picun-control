@@ -21,6 +21,7 @@ import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
 import androidx.annotation.RequiresPermission
+import androidx.core.util.size
 import io.github.picuncontrol.protocol.AdvertInfo
 import io.github.picuncontrol.protocol.Advertisement
 import io.github.picuncontrol.protocol.Protocol
@@ -209,7 +210,7 @@ class PicunConnection(private val context: Context) {
     var advert: AdvertInfo? = null
     val msd = record?.manufacturerSpecificData
     if (msd != null) {
-      for (i in 0 until msd.size()) {
+      for (i in 0 until msd.size) {
         advert = Advertisement.parseManufacturer(msd.keyAt(i), msd.valueAt(i))
         if (advert != null) break
       }

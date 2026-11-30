@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.text.asString
-import io.github.picuncontrol.protocol.Replies
 import io.github.picuncontrol.ui.theme.Glass
 
 /** Glass card with an optional symbol badge, title, subtitle and trailing slot. */
@@ -266,16 +265,6 @@ fun GlassAlert(
       }
     },
   )
-}
-
-/** A label + value pair for detail grids. */
-@Composable
-fun DetailValue(label: String, value: String, modifier: Modifier = Modifier) {
-  val g = Glass.colors
-  Column(modifier) {
-    Text(label, style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
-    Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = g.textPrimary)
-  }
 }
 
 /** Icon + text helper for inline status rows. */

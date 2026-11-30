@@ -70,7 +70,7 @@
     <string name="ble_discovering">Connected, discovering services…</string>
     <string name="ble_discovery_failed">Service discovery failed (status %1$d)</string>
     <string name="ble_discovery_start_failed">Service discovery could not start</string>
-    <string name="ble_giving_up">Giving up on a write after %1$d attempts</string>
+    <string name="ble_giving_up">Write abandoned; attempts: %1$d</string>
     <string name="ble_invalid_address">Invalid Bluetooth address</string>
     <string name="ble_lost_133">Connection lost (status 133)</string>
     <string name="ble_mtu" translatable="false">MTU %1$d</string>
@@ -189,7 +189,7 @@
     <string name="mic_title">Mic mode</string>
     <string name="model_advertised_as">Advertised as “%1$s”</string>
     <string name="model_catalogue_id">Catalogue ID</string>
-    <string name="model_data_info">Model data is bundled from Picun’s public catalogue (2026-11-12). No network is used at runtime.</string>
+    <string name="model_data_info">Model data is bundled from Picun’s public catalogue (12 November 2026). No network is used at runtime.</string>
     <string name="model_delisted">Delisted</string>
     <string name="model_delisted_info">Picun removed this model from its own app catalogue, which is why the official app no longer shows it. The Bluetooth protocol still works.</string>
     <string name="model_listed">Listed</string>

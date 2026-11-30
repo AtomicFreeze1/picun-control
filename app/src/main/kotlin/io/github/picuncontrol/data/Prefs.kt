@@ -1,6 +1,7 @@
 package io.github.picuncontrol.data
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -20,7 +21,7 @@ object EqPresets {
 
 /**
  * Local-only preferences. No account, no network, nothing leaves the device.
- * Custom EQ presets are keyed by BT address so each pair of earbuds keeps its own.
+ * Custom EQ presets are keyed by BT address so each device keeps its own.
  */
 class Prefs(context: Context) {
   private val sp = context.getSharedPreferences("picun_control", Context.MODE_PRIVATE)
@@ -28,18 +29,18 @@ class Prefs(context: Context) {
 
   var autoApplyGameMode: Boolean
     get() = sp.getBoolean(KEY_AUTO_GAME, false)
-    set(value) = sp.edit().putBoolean(KEY_AUTO_GAME, value).apply()
+    set(value) = sp.edit { putBoolean(KEY_AUTO_GAME, value) }
 
   /** Whether the EQ bass slider follows the overall level slider. */
   var eqBassLinked: Boolean
     get() = sp.getBoolean(KEY_EQ_BASS_LINKED, true)
-    set(value) = sp.edit().putBoolean(KEY_EQ_BASS_LINKED, value).apply()
+    set(value) = sp.edit { putBoolean(KEY_EQ_BASS_LINKED, value) }
 
   fun experimentalControls(address: String): Boolean =
     sp.getBoolean("experimental_$address", false)
 
   fun setExperimentalControls(address: String, enabled: Boolean) {
-    sp.edit().putBoolean("experimental_$address", enabled).apply()
+    sp.edit { putBoolean("experimental_$address", enabled) }
   }
 
   fun lastDevice(): Pair<String, String>? {
@@ -55,32 +56,38 @@ class Prefs(context: Context) {
   }
 
   fun setLastDevice(address: String, name: String) {
-    sp.edit().putString(KEY_LAST_ADDRESS, address).putString(KEY_LAST_NAME, name).apply()
+    sp.edit {
+      putString(KEY_LAST_ADDRESS, address)
+      putString(KEY_LAST_NAME, name)
+    }
   }
 
   fun setLastProduct(productType: String, productNumber: String) {
-    sp.edit()
-      .putString(KEY_LAST_PRODUCT_TYPE, productType)
-      .putString(KEY_LAST_PRODUCT_NUMBER, productNumber)
-      .apply()
+    sp.edit {
+      putString(KEY_LAST_PRODUCT_TYPE, productType)
+      putString(KEY_LAST_PRODUCT_NUMBER, productNumber)
+    }
   }
 
   fun clearLastProduct() {
-    sp.edit().remove(KEY_LAST_PRODUCT_TYPE).remove(KEY_LAST_PRODUCT_NUMBER).apply()
+    sp.edit {
+      remove(KEY_LAST_PRODUCT_TYPE)
+      remove(KEY_LAST_PRODUCT_NUMBER)
+    }
   }
 
   fun forgetLastDevice() {
-    sp.edit()
-      .remove(KEY_LAST_ADDRESS)
-      .remove(KEY_LAST_NAME)
-      .remove(KEY_LAST_PRODUCT_TYPE)
-      .remove(KEY_LAST_PRODUCT_NUMBER)
-      .apply()
+    sp.edit {
+      remove(KEY_LAST_ADDRESS)
+      remove(KEY_LAST_NAME)
+      remove(KEY_LAST_PRODUCT_TYPE)
+      remove(KEY_LAST_PRODUCT_NUMBER)
+    }
   }
 
   /** Removes everything this app stored on the phone. Nothing on the earbuds is touched. */
   fun clearAll() {
-    sp.edit().clear().apply()
+    sp.edit { clear() }
   }
 
   fun customPresets(address: String): List<EqPreset> {
@@ -93,12 +100,12 @@ class Prefs(context: Context) {
   fun saveCustomPreset(address: String, preset: EqPreset) {
     val next = customPresets(address).filterNot { it.name.equals(preset.name, ignoreCase = true) } +
       preset.normalized()
-    sp.edit().putString("eq_$address", json.encodeToString(next)).apply()
+    sp.edit { putString("eq_$address", json.encodeToString(next)) }
   }
 
   fun deleteCustomPreset(address: String, name: String) {
     val next = customPresets(address).filterNot { it.name == name }
-    sp.edit().putString("eq_$address", json.encodeToString(next)).apply()
+    sp.edit { putString("eq_$address", json.encodeToString(next)) }
   }
 
   private companion object {

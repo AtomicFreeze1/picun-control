@@ -120,7 +120,6 @@ import kotlin.math.sin
 
 object GlassShapes {
   val card = RoundedCornerShape(28.dp)
-  val inner = RoundedCornerShape(18.dp)
   val tile = RoundedCornerShape(24.dp)
   val capsule = RoundedCornerShape(percent = 50)
   val badge = RoundedCornerShape(9.dp)
@@ -647,7 +646,8 @@ fun GlassButton(
   val color = if (style == GlassButtonStyle.Destructive) g.red else accent
   val content = when (style) {
     GlassButtonStyle.Filled -> Color.White
-    GlassButtonStyle.Tinted, GlassButtonStyle.Destructive -> color
+    // On dark glass the saturated accent alone is too dim to read; lighten it there.
+    GlassButtonStyle.Tinted, GlassButtonStyle.Destructive -> if (g.isDark) color.lighten(0.45f) else color
     GlassButtonStyle.Glass -> g.textPrimary
   }
   val shaped = modifier
@@ -661,7 +661,7 @@ fun GlassButton(
           .background(Brush.verticalGradient(listOf(color.lighten(0.15f), color)))
         GlassButtonStyle.Tinted, GlassButtonStyle.Destructive -> it
           .clip(GlassShapes.capsule)
-          .background(color.copy(alpha = if (g.isDark) 0.22f else 0.13f))
+          .background(color.copy(alpha = if (g.isDark) 0.30f else 0.13f))
         GlassButtonStyle.Glass -> it.glass(g, GlassShapes.capsule)
       }
     }

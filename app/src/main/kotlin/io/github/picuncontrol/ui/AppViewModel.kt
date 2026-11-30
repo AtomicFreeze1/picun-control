@@ -125,7 +125,6 @@ data class AppUiState(
   val titleOrNull: String?
     get() = values.deviceName ?: model?.name?.ifBlank { null } ?: model?.bluetoothName?.ifBlank { null }
       ?: advertisedName.ifBlank { null }
-  val isFamilyB: Boolean get() = family == Family.B
 
   fun has(feature: Feature): Boolean = feature in features
 }
