@@ -175,7 +175,7 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
 
     if (state.has(Feature.EQ)) item(key = "eq") { EqCard(state, vm) }
     if (state.has(Feature.LEAK_MODE)) item(key = "leak") { LeakModeCard(state, vm) }
-    if (state.has(Feature.HEAD_TRACKING)) item(key = "head") { HeadTrackingCard(state, vm) }
+    if (state.has(Feature.HEAD_TRACKING)) item(key = "spatial") { SpatialAudioCard(state, vm) }
     if (state.has(Feature.LIGHT)) item(key = "light") { LightCard(state, vm) }
     if (state.has(Feature.HEATING)) item(key = "heating") { HeatingCard(state, vm) }
     if (state.has(Feature.VOLUME)) item(key = "volume") { VolumeCard(state, vm) }
@@ -234,7 +234,8 @@ private fun quickTiles(state: AppUiState, vm: AppViewModel): List<TileSpec> {
   val v = state.values
   return buildList {
     if (state.has(Feature.GAME_MODE)) add(TileSpec(stringResource(R.string.feature_low_latency), Icons.Rounded.SportsEsports, g.green, v.gameMode, vm::setGameMode))
-    if (state.has(Feature.SPATIAL)) add(TileSpec(stringResource(R.string.feature_spatial), Icons.Rounded.SurroundSound, g.blue, v.spatial, vm::setSpatial))
+    // With head tracking, spatial audio gets its own Off/Fixed/Head-tracked card instead of a tile.
+    if (state.has(Feature.SPATIAL) && !state.has(Feature.HEAD_TRACKING)) add(TileSpec(stringResource(R.string.feature_spatial), Icons.Rounded.SurroundSound, g.blue, v.spatial, vm::setSpatial))
     if (state.has(Feature.BASS_BOOST)) add(TileSpec(stringResource(R.string.feature_bass_boost), Icons.Rounded.GraphicEq, g.pink, v.bassBoost, vm::setBassBoost))
     if (state.has(Feature.LDAC)) add(TileSpec("LDAC", Icons.Rounded.HighQuality, g.purple, v.ldac, vm::setLdac))
     if (state.has(Feature.WEAR)) add(TileSpec(stringResource(R.string.feature_wear), Icons.Rounded.Hearing, g.teal, v.wearDetection, vm::setWearDetection))

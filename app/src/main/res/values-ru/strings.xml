@@ -147,7 +147,7 @@
     <string name="group_controls">Управление</string>
     <string name="group_device">Устройство</string>
     <string name="group_storage">Сохранённые данные</string>
-    <string name="head_subtitle">Пространственное аудио следует за движениями головы.</string>
+    <string name="head_not_applied">Наушники по-прежнему сообщают, что отслеживание головы выключено, — изменение не применено. Отправьте скопированный журнал диагностики, чтобы добавить поддержку этой модели.</string>
     <string name="head_title">Отслеживание головы</string>
     <string name="heating_idle">Подогрев амбушюр игровой гарнитуры.</string>
     <string name="heating_on_level">Вкл. · уровень %1$d</string>
@@ -292,6 +292,9 @@
     <string name="settings_reapply_desc">По умолчанию выключено: не подтверждено, сохраняют ли наушники игровой режим после выключения.</string>
     <string name="settings_reapply_title">Включать низкую задержку при подключении</string>
     <string name="signal_cd">Уровень сигнала %1$d дБм</string>
+    <string name="spatial_fixed">Фиксир.</string>
+    <string name="spatial_head">Слежение</string>
+    <string name="spatial_subtitle">Фиксированное или следующее за движениями головы.</string>
     <string name="status_connected_family">Подключено · семейство %1$s</string>
     <string name="status_detecting">Определение протокола…</string>
     <string name="status_offline">Нет связи</string>

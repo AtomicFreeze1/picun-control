@@ -147,7 +147,7 @@
     <string name="group_controls">عناصر التحكم</string>
     <string name="group_device">الجهاز</string>
     <string name="group_storage">البيانات المحفوظة</string>
-    <string name="head_subtitle">يتبع الصوت المكاني حركة رأسك.</string>
+    <string name="head_not_applied">لا تزال السماعة تُبلغ بأن تتبّع حركة الرأس متوقف، لذا لم يُطبَّق التغيير. أرسل سجل التشخيص المنسوخ حتى يمكن دعم هذا الطراز.</string>
     <string name="head_title">تتبّع حركة الرأس</string>
     <string name="heating_idle">تدفئة وسائد الأذن في سماعة الألعاب.</string>
     <string name="heating_on_level">مفعّل · المستوى %1$d</string>
@@ -292,6 +292,9 @@
     <string name="settings_reapply_desc">معطّل افتراضيًا: لم يُتحقق بعد مما إذا كانت السماعات تحتفظ بوضع الألعاب بعد إيقاف تشغيلها.</string>
     <string name="settings_reapply_title">إعادة تفعيل زمن الاستجابة المنخفض عند الاتصال</string>
     <string name="signal_cd">قوة الإشارة %1$d dBm</string>
+    <string name="spatial_fixed">ثابت</string>
+    <string name="spatial_head">تتبّع الرأس</string>
+    <string name="spatial_subtitle">ثابت، أو يتبع حركة رأسك.</string>
     <string name="status_connected_family">متصل · العائلة %1$s</string>
     <string name="status_detecting">جارٍ التعرّف على البروتوكول…</string>
     <string name="status_offline">غير متصل</string>

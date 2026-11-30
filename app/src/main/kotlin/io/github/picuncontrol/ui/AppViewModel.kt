@@ -109,6 +109,10 @@ data class AppUiState(
   val sentTransparencyLevel: Int? = null,
   /** ANC level last sent; same purpose as [sentTransparencyLevel]. */
   val sentAncLevel: Int? = null,
+  /** Head tracking state we asked for and are waiting to see confirmed. */
+  val requestedHeadTracking: Boolean? = null,
+  /** True when the device answered with the opposite of what was requested. */
+  val headTrackingNotApplied: Boolean = false,
   val log: List<PicunConnection.LogEntry> = emptyList(),
   val showAdvanced: Boolean = false,
   val showSettings: Boolean = false,
@@ -295,6 +299,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showSettings = false,
         sentTransparencyLevel = null,
         sentAncLevel = null,
+        requestedHeadTracking = null,
+        headTrackingNotApplied = false,
         log = emptyList(),
         demo = false,
       )
@@ -365,6 +371,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showSettings = false,
         sentTransparencyLevel = null,
         sentAncLevel = null,
+        requestedHeadTracking = null,
+        headTrackingNotApplied = false,
         demo = false,
       )
     }
@@ -577,7 +585,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       "92" -> Replies.lightMode(reply)?.let { v -> update { it.copy(lightMode = v) } }
       "93" -> Replies.heating(reply)?.let { v -> update { it.copy(heating = v) } }
       "83" -> Replies.onOff(reply)?.let { on -> update { it.copy(somatosensory = on) } }
-      "7D" -> Replies.onOff(reply)?.let { on -> update { it.copy(headTracking = on) } }
+      "7D" -> Replies.onOff(reply)?.let { on ->
+        _state.update { st ->
+          val requested = st.requestedHeadTracking
+          st.copy(
+            values = st.values.copy(headTracking = on),
+            requestedHeadTracking = null,
+            // Only flag a mismatch for a reply to our own change, not for plain queries.
+            headTrackingNotApplied = if (requested != null) requested != on else st.headTrackingNotApplied && !on,
+          )
+        }
+      }
       "98" -> Replies.touchControls(reply)?.let { v -> update { it.copy(touchControls = v) } }
       "99" -> Replies.onOff(reply)?.let { on -> update { it.copy(wearDetection = on) } }
       "9A" -> Replies.onOff(reply)?.let { on -> update { it.copy(windproof = on) } }
@@ -923,6 +941,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sendCommand(Commands.setHeadTracking(family, on), Commands.queryHeadTracking(family))
   }
 
+  /**
+   * Spatial audio the way vendor apps present it: off, fixed, or head-tracked.
+   * Head tracking only makes sense with spatial audio on, so spatial audio is switched
+   * first and head tracking a moment later; both are then read back from the device.
+   */
+  fun setSpatialMode(mode: Int) {
+    val family = familyForWrite() ?: return
+    val spatialOn = mode != 0
+    val headOn = mode == 2
+    val head = Commands.setHeadTracking(family, headOn)
+    _state.update { it.copy(requestedHeadTracking = if (head != null) headOn else null, headTrackingNotApplied = false) }
+    connection.send(Commands.setSpatial(family, spatialOn), coalesce = true)
+    viewModelScope.launch {
+      delay(SPATIAL_STEP_MS)
+      if (!_state.value.isReady) return@launch
+      if (head != null) connection.send(head, coalesce = true)
+      delay(SPATIAL_STEP_MS)
+      if (!_state.value.isReady) return@launch
+      connection.send(Commands.querySpatial(family), coalesce = true)
+      Commands.queryHeadTracking(family)?.let { connection.send(it, coalesce = true) }
+    }
+  }
+
   fun resetHeadTracking() {
     val family = familyForWrite() ?: return
     sendCommand(Commands.resetHeadTracking(family), Commands.queryHeadTracking(family))
@@ -1141,6 +1182,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showSettings = false,
         sentTransparencyLevel = null,
         sentAncLevel = null,
+        requestedHeadTracking = null,
+        headTrackingNotApplied = false,
           demo = true,
         )
       }
@@ -1170,6 +1213,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private companion object {
     const val MAX_LOG_LINES = 300
     const val BATTERY_POLL_MS = 60_000L
+    const val SPATIAL_STEP_MS = 350L
   }
 }
 

@@ -147,7 +147,7 @@
     <string name="group_controls">Bedienung</string>
     <string name="group_device">Gerät</string>
     <string name="group_storage">Gespeicherte Daten</string>
-    <string name="head_subtitle">Räumliches Audio folgt deinen Kopfbewegungen.</string>
+    <string name="head_not_applied">Der Kopfhörer meldet die Kopferfassung weiterhin als aus – sie wurde nicht übernommen. Bitte schick das kopierte Diagnose-Protokoll, damit dieses Modell unterstützt werden kann.</string>
     <string name="head_title">Kopferfassung</string>
     <string name="heating_idle">Heizung der Ohrpolster des Gaming-Headsets.</string>
     <string name="heating_on_level">Ein · Stufe %1$d</string>
@@ -292,6 +292,9 @@
     <string name="settings_reapply_desc">Standardmäßig aus: Es ist nicht bestätigt, ob die Kopfhörer den Spielmodus nach dem Aus- und Einschalten behalten.</string>
     <string name="settings_reapply_title">Geringe Latenz beim Verbinden erneut aktivieren</string>
     <string name="signal_cd">Signalstärke %1$d dBm</string>
+    <string name="spatial_fixed">Fest</string>
+    <string name="spatial_head">Kopferfassung</string>
+    <string name="spatial_subtitle">Fest oder mit Kopferfassung, die deinen Kopfbewegungen folgt.</string>
     <string name="status_connected_family">Verbunden · Familie %1$s</string>
     <string name="status_detecting">Protokoll wird erkannt …</string>
     <string name="status_offline">Offline</string>

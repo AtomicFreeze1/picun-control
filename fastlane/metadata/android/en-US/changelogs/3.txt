@@ -13,3 +13,4 @@
 - Diagnostics: read-only device analysis (Bluetooth services, manufacturer, model, firmware version)
 - Transparency level and ANC strength can be set on models that do not report the level back (e.g. F8Max)
 - Settings: explanation and shortcut for keeping music quality during calls and voice messages
+- Spatial audio as one control (Off / Fixed / Head tracked); head tracking is no longer switched on while spatial audio is off

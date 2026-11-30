@@ -607,30 +607,51 @@ fun HeatingCard(state: AppUiState, vm: AppViewModel) {
   }
 }
 
+/**
+ * Spatial audio as one control, like vendor apps: Off / Fixed / Head tracked.
+ * Shown instead of a separate spatial tile and head-tracking switch on models with
+ * head tracking, so the two can no longer be set into a contradictory state.
+ */
 @Composable
-fun HeadTrackingCard(state: AppUiState, vm: AppViewModel) {
+fun SpatialAudioCard(state: AppUiState, vm: AppViewModel) {
   val g = Glass.colors
   val enabled = state.controlsEnabled && state.isReady
+  val spatial = state.values.spatial
+  val head = state.values.headTracking
+  val selected = when {
+    spatial == null -> null
+    !spatial -> 0
+    head == true -> 2
+    else -> 1
+  }
   SectionCard(
-    title = stringResource(R.string.head_title),
-    subtitle = stringResource(R.string.head_subtitle),
+    title = stringResource(R.string.feature_spatial),
+    subtitle = stringResource(R.string.spatial_subtitle),
     icon = Icons.Rounded.SpatialAudio,
-    iconColor = g.indigo,
-    trailing = {
-      GlassSwitch(
-        checked = state.values.headTracking == true,
-        enabled = enabled,
-        onCheckedChange = vm::setHeadTracking,
-      )
-    },
+    iconColor = g.blue,
   ) {
-    GlassButton(
-      stringResource(R.string.action_recenter),
-      onClick = vm::resetHeadTracking,
-      enabled = enabled && state.values.headTracking == true,
-      style = GlassButtonStyle.Glass,
-      modifier = Modifier.fillMaxWidth(),
+    ChoiceRow(
+      labels = listOf(
+        stringResource(R.string.toggle_off),
+        stringResource(R.string.spatial_fixed),
+        stringResource(R.string.spatial_head),
+      ),
+      selected = selected,
+      enabled = enabled,
+      onSelect = vm::setSpatialMode,
     )
+    if (selected == 2) {
+      GlassButton(
+        stringResource(R.string.action_recenter),
+        onClick = vm::resetHeadTracking,
+        enabled = enabled,
+        style = GlassButtonStyle.Glass,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+    if (state.headTrackingNotApplied) {
+      InfoText(stringResource(R.string.head_not_applied))
+    }
   }
 }
 

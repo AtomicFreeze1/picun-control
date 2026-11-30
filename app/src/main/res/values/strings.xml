@@ -150,7 +150,7 @@
     <string name="group_controls">Controls</string>
     <string name="group_device">Device</string>
     <string name="group_storage">Saved data</string>
-    <string name="head_subtitle">Spatial audio follows your head movements.</string>
+    <string name="head_not_applied">The headphones still report head tracking as off, so it was not applied. Please send the copied diagnostics log so this model can be supported.</string>
     <string name="head_title">Head tracking</string>
     <string name="heating_idle">Ear-cup heating of the gaming headset.</string>
     <string name="heating_on_level">On · level %1$d</string>
@@ -295,6 +295,9 @@
     <string name="settings_reapply_desc">Off by default: it is not confirmed whether the headphones remember game mode after a power cycle.</string>
     <string name="settings_reapply_title">Re-apply low latency on connect</string>
     <string name="signal_cd">Signal strength %1$d dBm</string>
+    <string name="spatial_fixed">Fixed</string>
+    <string name="spatial_head">Head tracked</string>
+    <string name="spatial_subtitle">Fixed, or following your head movements.</string>
     <string name="status_connected_family">Connected · Family %1$s</string>
     <string name="status_detecting">Detecting protocol…</string>
     <string name="status_offline">Offline</string>

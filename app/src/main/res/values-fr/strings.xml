@@ -147,7 +147,7 @@
     <string name="group_controls">Commandes</string>
     <string name="group_device">Appareil</string>
     <string name="group_storage">Données enregistrées</string>
-    <string name="head_subtitle">L’audio spatial suit les mouvements de votre tête.</string>
+    <string name="head_not_applied">Le casque indique toujours que le suivi de la tête est désactivé ; la modification n’a pas été appliquée. Envoyez le journal de diagnostic copié pour que ce modèle puisse être pris en charge.</string>
     <string name="head_title">Suivi des mouvements de la tête</string>
     <string name="heating_idle">Chauffage des coussinets du casque gaming.</string>
     <string name="heating_on_level">Activé · niveau %1$d</string>
@@ -292,6 +292,9 @@
     <string name="settings_reapply_desc">Désactivé par défaut : on ne sait pas encore si les écouteurs conservent le mode jeu après avoir été éteints.</string>
     <string name="settings_reapply_title">Réactiver la faible latence à la connexion</string>
     <string name="signal_cd">Intensité du signal %1$d dBm</string>
+    <string name="spatial_fixed">Fixe</string>
+    <string name="spatial_head">Suivi de la tête</string>
+    <string name="spatial_subtitle">Fixe, ou suivant les mouvements de votre tête.</string>
     <string name="status_connected_family">Connecté · famille %1$s</string>
     <string name="status_detecting">Détection du protocole…</string>
     <string name="status_offline">Hors ligne</string>

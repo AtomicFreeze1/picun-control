@@ -147,7 +147,7 @@
     <string name="group_controls">Betjening</string>
     <string name="group_device">Enhed</string>
     <string name="group_storage">Gemte data</string>
-    <string name="head_subtitle">Rumlig lyd følger dine hovedbevægelser.</string>
+    <string name="head_not_applied">Høretelefonerne rapporterer stadig hovedsporing som slået fra, så den blev ikke anvendt. Send venligst den kopierede diagnoselog, så denne model kan understøttes.</string>
     <string name="head_title">Hovedsporing</string>
     <string name="heating_idle">Opvarmning af gamingheadsettets ørepuder.</string>
     <string name="heating_on_level">Til · niveau %1$d</string>
@@ -292,6 +292,9 @@
     <string name="settings_reapply_desc">Fra som standard: Det er ikke bekræftet, om høretelefonerne husker spiltilstanden, efter de har været slukket.</string>
     <string name="settings_reapply_title">Slå lav latens til igen ved forbindelse</string>
     <string name="signal_cd">Signalstyrke %1$d dBm</string>
+    <string name="spatial_fixed">Fast</string>
+    <string name="spatial_head">Hovedsporing</string>
+    <string name="spatial_subtitle">Fast eller med hovedsporing, der følger dine hovedbevægelser.</string>
     <string name="status_connected_family">Forbundet · Familie %1$s</string>
     <string name="status_detecting">Genkender protokol …</string>
     <string name="status_offline">Offline</string>
