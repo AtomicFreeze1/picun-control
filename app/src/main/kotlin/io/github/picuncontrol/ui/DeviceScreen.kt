@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inventory2
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
@@ -69,21 +71,20 @@ import io.github.picuncontrol.ui.theme.Glass
 fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
   val g = Glass.colors
   var menuOpen by remember { mutableStateOf(false) }
-  var renameOpen by rememberSaveable { mutableStateOf(false) }
   var aboutOpen by rememberSaveable { mutableStateOf(false) }
-  var resetOpen by rememberSaveable { mutableStateOf(false) }
-  var pairingOpen by rememberSaveable { mutableStateOf(false) }
   val canWrite = state.controlsEnabled && state.isReady
   val tiles = quickTiles(state, vm)
 
   val listState = rememberLazyListState()
   GlassScreen(
     listState = listState,
-    bar = {
+    // Like vendor apps: the name sits large in the header card and only
+    // appears in the bar once it has scrolled away, so it is never shown twice.
+    barAlwaysVisible = false,
+    bar = { visibility ->
       GlassTopBar(
         title = state.displayTitle(),
-        subtitle = state.model?.let { "${it.deviceModel}/${it.deviceNo}" }
-          ?: stringResource(R.string.unknown_model),
+        titleAlpha = visibility,
         leading = {
           GlassIconButton(
             Icons.AutoMirrored.Rounded.ArrowBackIos,
@@ -107,13 +108,13 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
               shape = RoundedCornerShape(18.dp),
               containerColor = g.dialog,
             ) {
+              MenuItem(stringResource(R.string.menu_settings), Icons.Rounded.Settings) {
+                menuOpen = false
+                vm.setSettings(true)
+              }
               MenuItem(stringResource(R.string.menu_diagnostics), Icons.Rounded.BugReport) {
                 menuOpen = false
                 vm.setAdvanced(true)
-              }
-              MenuItem(stringResource(R.string.menu_rename), Icons.Rounded.Edit, enabled = canWrite) {
-                menuOpen = false
-                renameOpen = true
               }
               MenuItem(stringResource(R.string.menu_about), Icons.Rounded.Info) {
                 menuOpen = false
@@ -139,6 +140,10 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
     if (!state.modelKnown) {
       item(key = "unknown") { UnknownModelCard(state, vm) }
     }
+
+    // Sound first (noise control, quick toggles, EQ, sound modes), then playback and
+    // finding; configuration lives on the settings page behind the ⋯ menu.
+    if (state.has(Feature.ANC)) item(key = "noise") { NoiseCard(state, vm) }
 
     if (tiles.isNotEmpty()) {
       item(key = "tiles") {
@@ -168,46 +173,23 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
       }
     }
 
-    if (state.has(Feature.ANC)) item(key = "noise") { NoiseCard(state, vm) }
     if (state.has(Feature.EQ)) item(key = "eq") { EqCard(state, vm) }
+    if (state.has(Feature.LEAK_MODE)) item(key = "leak") { LeakModeCard(state, vm) }
+    if (state.has(Feature.HEAD_TRACKING)) item(key = "head") { HeadTrackingCard(state, vm) }
+    if (state.has(Feature.LIGHT)) item(key = "light") { LightCard(state, vm) }
+    if (state.has(Feature.HEATING)) item(key = "heating") { HeatingCard(state, vm) }
     if (state.has(Feature.VOLUME)) item(key = "volume") { VolumeCard(state, vm) }
     if (state.has(Feature.PLAY_CONTROLS)) item(key = "playback") { PlaybackCard(state, vm) }
     if (state.has(Feature.FIND_MY_BUDS)) item(key = "find") { FindCard(state, vm) }
-    if (state.has(Feature.LANGUAGE)) item(key = "language") { LanguageCard(state, vm) }
-    if (state.has(Feature.MIC_MODE)) item(key = "mic") { MicModeCard(state, vm) }
-    if (state.has(Feature.VOLUME_LIMIT)) item(key = "limit") { VolumeLimitCard(state, vm) }
-    if (state.has(Feature.LEAK_MODE)) item(key = "leak") { LeakModeCard(state, vm) }
-    if (state.has(Feature.LIGHT)) item(key = "light") { LightCard(state, vm) }
-    if (state.has(Feature.HEATING)) item(key = "heating") { HeatingCard(state, vm) }
-    if (state.has(Feature.HEAD_TRACKING)) item(key = "head") { HeadTrackingCard(state, vm) }
-    if (state.has(Feature.TOUCH)) item(key = "touch") { TouchCard(state, vm) }
 
-    item(key = "settings") { SettingsCard(state, vm, onRename = { renameOpen = true }) }
-    if (state.model != null) item(key = "model") { ModelInfoCard(state) }
-
-    item(key = "danger") {
-      SectionCard(
-        title = stringResource(R.string.danger_title),
-        subtitle = stringResource(R.string.danger_subtitle),
-        icon = Icons.Rounded.WarningAmber,
-        iconColor = g.red,
-        tint = g.red.copy(alpha = 0.07f),
-      ) {
-        GlassButton(
-          stringResource(R.string.action_clear_pairing),
-          onClick = { pairingOpen = true },
-          enabled = canWrite,
-          style = GlassButtonStyle.Destructive,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        GlassButton(
-          stringResource(R.string.action_factory_reset),
-          onClick = { resetOpen = true },
-          enabled = canWrite,
-          style = GlassButtonStyle.Destructive,
-          modifier = Modifier.fillMaxWidth(),
-        )
-      }
+    item(key = "settingsLink") {
+      GlassButton(
+        stringResource(R.string.menu_settings),
+        onClick = { vm.setSettings(true) },
+        style = GlassButtonStyle.Glass,
+        icon = Icons.Rounded.Settings,
+        modifier = Modifier.fillMaxWidth(),
+      )
     }
 
     item(key = "footer") {
@@ -218,48 +200,7 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
     }
   }
 
-  if (renameOpen) {
-    RenameDialog(
-      currentName = state.titleOrNull.orEmpty(),
-      onDismiss = { renameOpen = false },
-      onConfirm = {
-        vm.rename(it)
-        renameOpen = false
-      },
-    )
-  }
-
   if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
-
-  if (resetOpen) {
-    GlassAlert(
-      title = stringResource(R.string.reset_title),
-      onDismiss = { resetOpen = false },
-      confirmLabel = stringResource(R.string.action_reset),
-      destructive = true,
-      onConfirm = {
-        vm.factoryReset()
-        resetOpen = false
-      },
-    ) {
-      Text(stringResource(R.string.reset_body))
-    }
-  }
-
-  if (pairingOpen) {
-    GlassAlert(
-      title = stringResource(R.string.pairing_title),
-      onDismiss = { pairingOpen = false },
-      confirmLabel = stringResource(R.string.action_clear_pairings),
-      destructive = true,
-      onConfirm = {
-        vm.clearPairing()
-        pairingOpen = false
-      },
-    ) {
-      Text(stringResource(R.string.pairing_body))
-    }
-  }
 }
 
 @Composable
@@ -315,7 +256,12 @@ private fun HeroCard(state: AppUiState, vm: AppViewModel) {
           .background(Brush.linearGradient(listOf(g.accent.lighten(0.3f), g.indigo, g.purple))),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(Icons.Rounded.Earbuds, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
+        Icon(
+          if (state.model?.isOverEar == true) Icons.Rounded.Headphones else Icons.Rounded.Earbuds,
+          contentDescription = null,
+          tint = Color.White,
+          modifier = Modifier.size(34.dp),
+        )
       }
       Spacer(Modifier.width(16.dp))
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -326,14 +272,19 @@ private fun HeroCard(state: AppUiState, vm: AppViewModel) {
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        Text(
-          state.model?.let { "${it.name} · ${it.deviceModel}/${it.deviceNo}" }
-            ?: stringResource(R.string.hero_unknown_model, state.advert?.productType ?: "?", state.advert?.productNumber ?: "?"),
-          style = MaterialTheme.typography.bodySmall,
-          color = g.textSecondary,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        // Model line only when it adds something; product codes live in Settings.
+        val title = state.displayTitle()
+        val model = state.model?.name?.takeUnless { it.equals(title, ignoreCase = true) }
+          ?: if (state.model == null) stringResource(R.string.unknown_model) else null
+        if (model != null) {
+          Text(
+            model,
+            style = MaterialTheme.typography.bodySmall,
+            color = g.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
       }
     }
 
@@ -404,73 +355,7 @@ private fun UnknownModelCard(state: AppUiState, vm: AppViewModel) {
 }
 
 @Composable
-private fun SettingsCard(state: AppUiState, vm: AppViewModel, onRename: () -> Unit) {
-  SectionCard(
-    title = stringResource(R.string.settings_title),
-    subtitle = stringResource(R.string.settings_subtitle),
-    icon = Icons.Rounded.Tune,
-    iconColor = Color(0xFF8E8E93),
-  ) {
-    if (state.has(Feature.GAME_MODE)) {
-      SwitchRow(
-        title = stringResource(R.string.settings_reapply_title),
-        description = stringResource(R.string.settings_reapply_desc),
-        checked = state.autoApplyGameMode,
-        onCheckedChange = vm::setAutoApplyGameMode,
-      )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      GlassButton(
-        stringResource(R.string.action_rename),
-        onClick = onRename,
-        enabled = state.isReady && state.controlsEnabled,
-        style = GlassButtonStyle.Glass,
-        icon = Icons.Rounded.Edit,
-        modifier = Modifier.weight(1f),
-      )
-      GlassButton(
-        stringResource(R.string.action_disconnect),
-        onClick = vm::disconnect,
-        enabled = state.activeAddress != null,
-        style = GlassButtonStyle.Glass,
-        icon = Icons.Rounded.LinkOff,
-        modifier = Modifier.weight(1f),
-      )
-    }
-    InfoText(
-      stringResource(R.string.settings_info),
-      modifier = Modifier.padding(top = 2.dp),
-    )
-  }
-}
-
-@Composable
-private fun ModelInfoCard(state: AppUiState) {
-  val g = Glass.colors
-  val model = state.model ?: return
-  SectionCard(
-    title = stringResource(R.string.model_title),
-    subtitle = model.category.ifBlank { null },
-    icon = Icons.Rounded.Inventory2,
-    iconColor = g.teal,
-  ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-      DetailValue(stringResource(R.string.model_catalogue_id), "${model.id}")
-      DetailValue(stringResource(R.string.model_product), "${model.deviceModel}/${model.deviceNo}")
-      DetailValue(stringResource(R.string.model_status), if (model.isDelisted) stringResource(R.string.model_delisted) else stringResource(R.string.model_listed))
-    }
-    if (model.bluetoothName.isNotBlank()) {
-      InfoText(stringResource(R.string.model_advertised_as, model.bluetoothName))
-    }
-    if (model.isDelisted) {
-      InfoText(stringResource(R.string.model_delisted_info))
-    }
-    InfoText(stringResource(R.string.model_data_info))
-  }
-}
-
-@Composable
-private fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
   val g = Glass.colors
   var name by rememberSaveable { mutableStateOf(currentName.take(15)) }
   val valid = name.trim().length in 1..15 && name.trim().all { it.code in 0x20..0x7E }
@@ -503,7 +388,7 @@ private fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: 
 }
 
 @Composable
-private fun AboutDialog(onDismiss: () -> Unit) {
+internal fun AboutDialog(onDismiss: () -> Unit) {
   val g = Glass.colors
   GlassAlert(
     title = stringResource(R.string.app_name),

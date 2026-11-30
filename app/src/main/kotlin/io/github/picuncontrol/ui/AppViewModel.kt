@@ -102,6 +102,7 @@ data class AppUiState(
   val adaptiveDetecting: Boolean = false,
   val log: List<PicunConnection.LogEntry> = emptyList(),
   val showAdvanced: Boolean = false,
+  val showSettings: Boolean = false,
   val lastDevice: Pair<String, String>? = null,
   val repositoryLoaded: Boolean = false,
   val demo: Boolean = false,
@@ -279,6 +280,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         customPresets = prefs.customPresets(device.address),
         adaptiveDetecting = false,
         showAdvanced = false,
+        showSettings = false,
         log = emptyList(),
         demo = false,
       )
@@ -346,6 +348,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         probeFailed = false,
         adaptiveDetecting = false,
         showAdvanced = false,
+        showSettings = false,
         demo = false,
       )
     }
@@ -353,6 +356,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun setAdvanced(open: Boolean) {
     _state.update { it.copy(showAdvanced = open) }
+  }
+
+  fun setSettings(open: Boolean) {
+    _state.update { it.copy(showSettings = open) }
+  }
+
+  /** Forgets the "last device" shortcut on the scan screen. */
+  fun forgetLastDevice() {
+    prefs.forgetLastDevice()
+    _state.update { it.copy(lastDevice = null) }
+    _messages.tryEmit(UiText.Res(R.string.msg_last_forgotten))
+  }
+
+  /** Deletes all locally stored app data (presets, last device, preferences). */
+  fun clearAllData() {
+    prefs.clearAll()
+    _state.update {
+      it.copy(
+        customPresets = emptyList(),
+        lastDevice = null,
+        autoApplyGameMode = false,
+      )
+    }
+    setEqBassLinked(true)
+    _messages.tryEmit(UiText.Res(R.string.msg_data_cleared))
   }
 
   // ------------------------------------------------------------- session
@@ -807,6 +835,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val address = _state.value.activeAddress ?: return
     prefs.deleteCustomPreset(address, name)
     _state.update { it.copy(customPresets = prefs.customPresets(address)) }
+    _messages.tryEmit(UiText.Res(R.string.msg_preset_deleted, name))
   }
 
   fun setVolume(value: Int) {
@@ -1068,6 +1097,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             PicunConnection.LogEntry(PicunConnection.LogDirection.INFO, "", UiText.Res(R.string.ble_ready)),
           ),
           showAdvanced = false,
+        showSettings = false,
           demo = true,
         )
       }

@@ -117,30 +117,13 @@ fun EqCard(state: AppUiState, vm: AppViewModel) {
           enabled = enabled,
         )
       }
+      // Custom presets are applied here and managed (deleted) in Settings → Saved data.
       state.customPresets.forEach { preset ->
         GlassChip(
           text = preset.name,
           selected = preset.gains == draft,
           onClick = { vm.applyEqPreset(preset) },
           enabled = enabled,
-          trailing = {
-            val deleteDescription = stringResource(R.string.cd_delete_preset, preset.name)
-            Box(
-              Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .clickable(onClick = { vm.deleteCustomPreset(preset.name) })
-                .semantics { contentDescription = deleteDescription },
-              contentAlignment = Alignment.Center,
-            ) {
-              Icon(
-                Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = if (preset.gains == draft) Color.White else g.textSecondary,
-              )
-            }
-          },
         )
       }
     }

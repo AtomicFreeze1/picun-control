@@ -69,6 +69,20 @@ class Prefs(context: Context) {
     sp.edit().remove(KEY_LAST_PRODUCT_TYPE).remove(KEY_LAST_PRODUCT_NUMBER).apply()
   }
 
+  fun forgetLastDevice() {
+    sp.edit()
+      .remove(KEY_LAST_ADDRESS)
+      .remove(KEY_LAST_NAME)
+      .remove(KEY_LAST_PRODUCT_TYPE)
+      .remove(KEY_LAST_PRODUCT_NUMBER)
+      .apply()
+  }
+
+  /** Removes everything this app stored on the phone. Nothing on the earbuds is touched. */
+  fun clearAll() {
+    sp.edit().clear().apply()
+  }
+
   fun customPresets(address: String): List<EqPreset> {
     val raw = sp.getString("eq_$address", null) ?: return emptyList()
     return runCatching { json.decodeFromString<List<EqPreset>>(raw) }

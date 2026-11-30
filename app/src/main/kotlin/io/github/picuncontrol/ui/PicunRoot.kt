@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
-private enum class Screen { Scan, Device, Advanced }
+private enum class Screen { Scan, Device, Settings, Advanced }
 
 @Composable
 fun PicunRoot(vm: AppViewModel = viewModel()) {
@@ -43,12 +43,17 @@ fun PicunRoot(vm: AppViewModel = viewModel()) {
   }
 
   BackHandler(enabled = state.activeAddress != null) {
-    if (state.showAdvanced) vm.setAdvanced(false) else vm.disconnect()
+    when {
+      state.showAdvanced -> vm.setAdvanced(false)
+      state.showSettings -> vm.setSettings(false)
+      else -> vm.disconnect()
+    }
   }
 
   val screen = when {
     state.activeAddress == null -> Screen.Scan
     state.showAdvanced -> Screen.Advanced
+    state.showSettings -> Screen.Settings
     else -> Screen.Device
   }
 
@@ -66,6 +71,7 @@ fun PicunRoot(vm: AppViewModel = viewModel()) {
       when (target) {
         Screen.Scan -> ScanScreen(state, vm)
         Screen.Device -> DeviceScreen(state, vm)
+        Screen.Settings -> SettingsScreen(state, vm)
         Screen.Advanced -> AdvancedScreen(state, vm)
       }
     }
