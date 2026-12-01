@@ -85,6 +85,7 @@
     <string name="ble_discovery_start_failed">Søgningen efter tjenester kunne ikke startes</string>
     <string name="ble_giving_up">Skrivningen blev opgivet efter %1$d forsøg</string>
     <string name="ble_invalid_address">Ugyldig Bluetooth-adresse</string>
+    <string name="ble_link_stale">Høretelefonerne modtager ikke længere kommandoer – forbinder igen</string>
     <string name="ble_lost_133">Forbindelsen blev afbrudt (status 133)</string>
     <string name="ble_no_chars">Picun-kontrolkarakteristikkerne mangler</string>
     <string name="ble_no_service">Denne enhed tilbyder ikke Picun-kontroltjenesten</string>

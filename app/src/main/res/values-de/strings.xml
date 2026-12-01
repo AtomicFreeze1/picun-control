@@ -85,6 +85,7 @@
     <string name="ble_discovery_start_failed">Diensterkennung konnte nicht gestartet werden</string>
     <string name="ble_giving_up">Schreibvorgang nach %1$d Versuchen abgebrochen</string>
     <string name="ble_invalid_address">Ungültige Bluetooth-Adresse</string>
+    <string name="ble_link_stale">Der Kopfhörer nimmt keine Befehle mehr an – Verbindung wird neu aufgebaut</string>
     <string name="ble_lost_133">Verbindung verloren (Status 133)</string>
     <string name="ble_no_chars">Die Picun-Steuercharakteristiken fehlen</string>
     <string name="ble_no_service">Dieses Gerät bietet den Picun-Steuerdienst nicht an</string>

@@ -85,6 +85,7 @@
     <string name="ble_discovery_start_failed">تعذّر بدء اكتشاف الخدمات</string>
     <string name="ble_giving_up">أُلغيت الكتابة بعد عدد المحاولات: %1$d</string>
     <string name="ble_invalid_address">عنوان بلوتوث غير صالح</string>
+    <string name="ble_link_stale">توقفت السماعة عن قبول الأوامر، جارٍ إعادة الاتصال</string>
     <string name="ble_lost_133">انقطع الاتصال (الحالة 133)</string>
     <string name="ble_no_chars">خصائص التحكم من Picun مفقودة</string>
     <string name="ble_no_service">هذا الجهاز لا يوفر خدمة التحكم من Picun</string>

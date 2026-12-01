@@ -85,6 +85,7 @@
     <string name="ble_discovery_start_failed">Не удалось начать поиск служб</string>
     <string name="ble_giving_up">Запись отменена после попыток: %1$d</string>
     <string name="ble_invalid_address">Неверный адрес Bluetooth</string>
+    <string name="ble_link_stale">Наушники перестали принимать команды — переподключение</string>
     <string name="ble_lost_133">Соединение потеряно (статус 133)</string>
     <string name="ble_no_chars">Отсутствуют характеристики управления Picun</string>
     <string name="ble_no_service">Устройство не предоставляет службу управления Picun</string>

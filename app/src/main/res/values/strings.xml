@@ -86,6 +86,7 @@
     <string name="ble_discovery_start_failed">Service discovery could not start</string>
     <string name="ble_giving_up">Write abandoned; attempts: %1$d</string>
     <string name="ble_invalid_address">Invalid Bluetooth address</string>
+    <string name="ble_link_stale">The headphones stopped accepting commands – reconnecting</string>
     <string name="ble_lost_133">Connection lost (status 133)</string>
     <string name="ble_mtu" translatable="false">MTU %1$d</string>
     <string name="ble_no_chars">Picun control characteristics are missing</string>

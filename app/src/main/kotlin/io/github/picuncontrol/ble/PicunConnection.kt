@@ -133,6 +133,12 @@ class PicunConnection(private val context: Context) {
   private val ops = ArrayDeque<ByteArray>()
   private var currentOp: ByteArray? = null
   private var currentAttempt = 0
+  /**
+   * Writes given up in a row without any success or reply in between. A link where the
+   * Bluetooth stack rejects everything (seen on the F8 Max after it dropped the BLE link
+   * silently) is dead even though Android still reports it connected: reconnect then.
+   */
+  private var failedOpsInARow = 0
   private var currentNoResponse = false
   private var writing = false
   private var writeToken = 0
@@ -272,6 +278,7 @@ class PicunConnection(private val context: Context) {
     ops.clear()
     currentOp = null
     currentAttempt = 0
+    failedOpsInARow = 0
     currentNoResponse = false
     writing = false
     writeChar = null
@@ -458,6 +465,7 @@ class PicunConnection(private val context: Context) {
         }
         val op = currentOp
         if (status == BluetoothGatt.GATT_SUCCESS) {
+          failedOpsInARow = 0
           currentOp = null
           currentAttempt = 0
           currentNoResponse = false
@@ -599,6 +607,7 @@ class PicunConnection(private val context: Context) {
     val reply = Protocol.parse(raw)
     main.post {
       if (g !== gatt) return@post
+      failedOpsInARow = 0
       _log.tryEmit(LogEntry(LogDirection.RX, raw.toHex()))
       if (reply == null) {
         emitInfo(UiText.Res(R.string.ble_bad_packet))
@@ -672,6 +681,13 @@ class PicunConnection(private val context: Context) {
       currentOp = null
       currentAttempt = 0
       writing = false
+      failedOpsInARow += 1
+      if (failedOpsInARow >= STALE_LINK_FAILED_OPS) {
+        failedOpsInARow = 0
+        emitInfo(UiText.Res(R.string.ble_link_stale))
+        dropConnection(UiText.Res(R.string.ble_link_stale), STALE_LINK_STATUS)
+        return
+      }
       pump()
       return
     }
@@ -832,6 +848,9 @@ class PicunConnection(private val context: Context) {
     const val NO_RESPONSE_ADVANCE_MS = 120L
     const val RETRY_DELAY_MS = 300L
     const val MAX_WRITE_RETRIES = 2
+    /** Two commands given up in a row (each after all retries) means the link is dead. */
+    const val STALE_LINK_FAILED_OPS = 2
+    const val STALE_LINK_STATUS = -1
     const val MAX_QUEUED_OPS = 64
     const val SCAN_PUBLISH_MS = 250L
     /**
