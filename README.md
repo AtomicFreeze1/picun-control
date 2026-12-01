@@ -177,7 +177,10 @@ acknowledged by the device with a 0x7E reply. ANC levels 1–16 (`0x76 01 00 LL`
 reported back, and the level is audible (more hiss at 16 than at 1). Transparency stores level 0
 whatever level is sent, and low/high sound the same: the F8 Max has one fixed transparency level,
 so the app hides the selector once the device answers like that. Its catalogue entry sets `defer_switch`
-(latency switch), so the app now offers game mode (0x78) there too — UNVERIFIED on the F8 Max. The find sound (0x6F) plays audibly on the
+(latency switch), so the app now offers game mode (0x78) there too; the F8 Max accepts it and reports it as on
+(user report 2026-12-01; whether the audio delay actually shrinks is not yet confirmed). Equalizer
+writes (0x77) currently have no audible effect on the F8 Max although its EQ query answers —
+under investigation. The find sound (0x6F) plays audibly on the
 F8 Max (confirmed by ear).
 
 Only two things are confirmed by ear on real ANC-05Max hardware: the BLE service/characteristics
