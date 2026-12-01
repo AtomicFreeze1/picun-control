@@ -5,6 +5,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.picuncontrol.R
+import io.github.picuncontrol.audio.Ambient
+import io.github.picuncontrol.audio.AmbientSettings
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.ble.SystemBattery
 import io.github.picuncontrol.text.UiText
@@ -107,6 +109,11 @@ data class AppUiState(
    * a level (some models answer 0), and labelled as "last sent" in the UI.
    */
   val sentTransparencyLevel: Int? = null,
+  /**
+   * True once the device stored transparency level 0 after we sent a real level: the model has
+   * a single, fixed transparency level (hardware-confirmed on the Picun F8 Max), so no selector.
+   */
+  val transparencyLevelFixed: Boolean = false,
   /** ANC level last sent; same purpose as [sentTransparencyLevel]. */
   val sentAncLevel: Int? = null,
   /** Head tracking state we asked for and are waiting to see confirmed. */
@@ -163,6 +170,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var adaptiveJob: Job? = null
 
   init {
+    Ambient.update(AmbientSettings(gainDb = prefs.ambientGainDb, speech = prefs.ambientSpeech))
     collectConnection()
     loadRepository()
   }
@@ -298,6 +306,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showAdvanced = false,
         showSettings = false,
         sentTransparencyLevel = null,
+        transparencyLevelFixed = false,
         sentAncLevel = null,
         requestedHeadTracking = null,
         headTrackingNotApplied = false,
@@ -370,6 +379,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         showAdvanced = false,
         showSettings = false,
         sentTransparencyLevel = null,
+        transparencyLevelFixed = false,
         sentAncLevel = null,
         requestedHeadTracking = null,
         headTrackingNotApplied = false,
@@ -664,7 +674,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun applyNoise(noise: Replies.Noise?) {
     if (noise == null) return
-    update { it.copy(noise = noise) }
+    _state.update { st ->
+      val fixed = st.transparencyLevelFixed || (
+        noise.mode == NoiseMode.TRANSPARENCY && noise.level == 0 && (st.sentTransparencyLevel ?: 0) > 0
+      )
+      st.copy(values = st.values.copy(noise = noise), transparencyLevelFixed = fixed)
+    }
   }
 
   private fun applyEq(reply: Reply) {
@@ -744,6 +759,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sendCommand(Commands.setGameMode(family, on), Commands.queryGameMode(family))
   }
 
+  /**
+   * Ambient boost runs through Bluetooth audio, whose buffering is the main source of delay.
+   * Switching the headphones to their low-latency (game) mode shortens it where supported.
+   */
+  fun preferLowLatencyForAmbient() {
+    val st = _state.value
+    if (st.demo || !st.has(Feature.GAME_MODE) || st.values.gameMode == true) return
+    if (st.family == null) return
+    setGameMode(true)
+  }
+
   fun setNoiseMode(mode: NoiseMode) {
     val family = familyForWrite() ?: return
     val current = _state.value.values.noise
@@ -751,12 +777,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       NoiseMode.OFF -> 0
       NoiseMode.ANC ->
         (if (current?.mode == NoiseMode.ANC) current.level.takeIf { it in 1..16 } else null)
-          ?: _state.value.sentAncLevel ?: 14
+          ?: _state.value.sentAncLevel ?: STRONGEST_ANC_LEVEL
       NoiseMode.TRANSPARENCY ->
         if (current?.mode == NoiseMode.TRANSPARENCY) {
-          current.level.takeIf { it in listOf(2, 8, 14) } ?: 8
+          current.level.takeIf { it in listOf(2, 8, 14) } ?: STRONGEST_TRANSPARENCY_LEVEL
         } else {
-          8
+          STRONGEST_TRANSPARENCY_LEVEL
         }
     }
     val scene = if (family == Family.A && mode == NoiseMode.ANC) (current?.scene ?: 0) else 0
@@ -1109,6 +1135,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     connection.send(cmd)
   }
 
+  /** Ambient boost settings; persisted and applied live by the audio thread. */
+  fun setAmbientGain(db: Int) {
+    val safe = db.coerceIn(0, AmbientSettings.MAX_GAIN_DB)
+    prefs.ambientGainDb = safe
+    Ambient.update(Ambient.settings.value.copy(gainDb = safe))
+  }
+
+  fun setAmbientSpeech(on: Boolean) {
+    prefs.ambientSpeech = on
+    Ambient.update(Ambient.settings.value.copy(speech = on))
+  }
+
   /** Lets the UI surface a transient confirmation (e.g. "Log copied"). */
   fun showMessage(text: UiText) {
     _messages.tryEmit(text)
@@ -1200,6 +1238,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           showAdvanced = false,
         showSettings = false,
         sentTransparencyLevel = null,
+        transparencyLevelFixed = false,
         sentAncLevel = null,
         requestedHeadTracking = null,
         headTrackingNotApplied = false,
@@ -1233,6 +1272,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     const val MAX_LOG_LINES = 300
     const val BATTERY_POLL_MS = 60_000L
     const val SPATIAL_STEP_MS = 350L
+
+    /**
+     * Defaults when a mode is switched on without a previous choice: the strongest
+     * levels the official app itself sends (ANC slider maximum 16, transparency "high" 14).
+     */
+    const val STRONGEST_ANC_LEVEL = 16
+    const val STRONGEST_TRANSPARENCY_LEVEL = 14
     const val BEEP_HINT_MS = 15_000L
   }
 }

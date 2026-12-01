@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
+import io.github.picuncontrol.model.DisplayName
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.model.Feature
 import io.github.picuncontrol.ui.theme.Glass
@@ -140,6 +141,8 @@ fun DeviceScreen(state: AppUiState, vm: AppViewModel) {
     // Sound first (noise control, quick toggles, EQ, sound modes), then playback and
     // finding; configuration lives on the settings page behind the ⋯ menu.
     if (state.has(Feature.ANC)) item(key = "noise") { NoiseCard(state, vm) }
+    // Ambient boost through the phone/tablet microphone, right next to the noise controls.
+    item(key = "ambient") { AmbientCard(vm) }
 
     if (tiles.isNotEmpty()) {
       item(key = "tiles") {
@@ -271,7 +274,7 @@ private fun HeroCard(state: AppUiState, vm: AppViewModel) {
         )
         // Model line only when it adds something; product codes live in Settings.
         val title = state.displayTitle()
-        val model = state.model?.name?.takeUnless { it.equals(title, ignoreCase = true) }
+        val model = state.model?.name?.let(DisplayName::pretty)?.takeUnless { it.equals(title, ignoreCase = true) }
           ?: if (state.model == null) stringResource(R.string.unknown_model) else null
         if (model != null) {
           Text(
@@ -396,11 +399,11 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Text(
-        stringResource(R.string.about_tagline),
+        stringResource(if (io.github.picuncontrol.update.Updater.supported) R.string.about_tagline_updates else R.string.about_tagline),
         style = MaterialTheme.typography.titleSmall,
         color = g.textPrimary,
       )
-      Text(stringResource(R.string.about_points))
+      Text(stringResource(if (io.github.picuncontrol.update.Updater.supported) R.string.about_points_updates else R.string.about_points))
       Text(stringResource(R.string.about_protocol), style = MaterialTheme.typography.bodySmall)
       Text(stringResource(R.string.about_affiliation), style = MaterialTheme.typography.bodySmall)
     }

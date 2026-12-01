@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Updater strings live in main (shared translations) but are only used by the GitHub build. -->
+    <issue id="UnusedResources">
+        <ignore regexp="R\.string\.update_" />
+    </issue>
+</lint>

@@ -24,6 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.BugReport
+import io.github.picuncontrol.update.Updater
+import io.github.picuncontrol.update.UpdateState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -53,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.picuncontrol.BuildConfig
 import io.github.picuncontrol.R
+import io.github.picuncontrol.model.DisplayName
 import io.github.picuncontrol.model.Feature
 import io.github.picuncontrol.ui.theme.Glass
 
@@ -103,7 +108,7 @@ fun SettingsScreen(state: AppUiState, vm: AppViewModel) {
         )
         // The model only gets its own row when it differs from the device name.
         val title = state.displayTitle()
-        val modelName = state.model?.name ?: stringResource(R.string.unknown_model)
+        val modelName = state.model?.name?.let(DisplayName::pretty) ?: stringResource(R.string.unknown_model)
         if (!modelName.equals(title, ignoreCase = true)) {
           RowDivider()
           SettingsRow(title = stringResource(R.string.row_model), value = modelName)
@@ -141,7 +146,7 @@ fun SettingsScreen(state: AppUiState, vm: AppViewModel) {
       if (model != null) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           val title = state.displayTitle()
-          if (model.bluetoothName.isNotBlank() && !model.bluetoothName.equals(title, ignoreCase = true)) {
+          if (model.bluetoothName.isNotBlank() && !DisplayName.pretty(model.bluetoothName).equals(title, ignoreCase = true)) {
             InfoText(stringResource(R.string.model_advertised_as, model.bluetoothName))
           }
           if (model.isDelisted) InfoText(stringResource(R.string.model_delisted_info))
@@ -278,6 +283,11 @@ fun SettingsScreen(state: AppUiState, vm: AppViewModel) {
           modifier = Modifier.fillMaxWidth(),
         )
       }
+    }
+
+    // ------------------------------------------------------------ updates (GitHub build only)
+    if (Updater.supported) {
+      item(key = "updates") { UpdatesGroup() }
     }
 
     // ------------------------------------------------------------ about
@@ -434,6 +444,38 @@ private fun SettingsRow(
         contentDescription = null,
         tint = g.textTertiary,
         modifier = Modifier.size(22.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun UpdatesGroup() {
+  val g = Glass.colors
+  val context = LocalContext.current
+  val update by Updater.state.collectAsStateWithLifecycle()
+  var auto by rememberSaveable { mutableStateOf(Updater.autoEnabled(context)) }
+  val available = update is UpdateState.Available || update is UpdateState.NeedsPermission
+  val busy = update is UpdateState.Checking || update is UpdateState.Downloading || update is UpdateState.Installing
+  SettingsGroup(stringResource(R.string.group_updates)) {
+    SettingsRow(
+      icon = Icons.Rounded.SystemUpdate,
+      iconColor = if (available) g.green else g.blue,
+      title = stringResource(if (available) R.string.update_install else R.string.update_check),
+      description = updateStatusText(update),
+      enabled = !busy,
+      onClick = { if (available) Updater.install(context) else Updater.check(context, manual = true) },
+    )
+    RowDivider()
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+      SwitchRow(
+        title = stringResource(R.string.update_auto),
+        description = stringResource(R.string.update_auto_desc),
+        checked = auto,
+        onCheckedChange = { on ->
+          auto = on
+          Updater.setAuto(context, on)
+        },
       )
     }
   }

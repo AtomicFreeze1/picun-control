@@ -69,6 +69,9 @@ object Features {
     if (model.heating) out += Feature.HEATING
     if (model.enhancement) out += Feature.BASS_BOOST
     if (model.gameSound) out += Feature.GAME_MODE
+    // "defer_switch" is the catalogue's latency switch (延迟开关). UNVERIFIED that it maps to the
+    // 0x78 game-mode command on every model that sets it (e.g. Picun F8 Max).
+    if (model.deferSwitch) out += Feature.GAME_MODE
 
     return filterForFamily(out, model.family)
   }

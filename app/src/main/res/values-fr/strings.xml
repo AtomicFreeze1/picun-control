@@ -2,8 +2,10 @@
 <resources>
     <string name="about_affiliation">Sans lien avec Picun. Le nom « Picun » sert uniquement à indiquer la compatibilité.</string>
     <string name="about_points">• Aucune autorisation Internet\n• Aucun compte ni identifiant\n• Aucune autorisation de localisation sous Android 12 et versions ultérieures\n• Aucune statistique ni publicité</string>
+    <string name="about_points_updates">• Internet uniquement pour chercher les mises à jour sur GitHub (désactivable)\n• Aucun compte ni identifiant\n• Aucune autorisation de localisation sous Android 12 et versions ultérieures\n• Aucune statistique ni publicité</string>
     <string name="about_protocol">Le protocole Bluetooth a été reconstitué à partir de l’app officielle. Certaines fonctions n’ont pas encore été vérifiées sur du matériel réel.</string>
     <string name="about_tagline">App non officielle et hors ligne pour contrôler les écouteurs Picun.</string>
+    <string name="about_tagline_updates">App non officielle pour contrôler les écouteurs Picun, sans cloud ni compte.</string>
     <string name="action_adaptive">Lancer la réduction de bruit adaptative</string>
     <string name="action_allow">Autoriser</string>
     <string name="action_analyze">Analyser l’appareil</string>
@@ -23,6 +25,7 @@
     <string name="action_factory_reset">Rétablir la configuration d’usine</string>
     <string name="action_forget_last">Oublier le dernier appareil</string>
     <string name="action_hide_probes">Masquer les requêtes</string>
+    <string name="action_later">Plus tard</string>
     <string name="action_max">Max.</string>
     <string name="action_mute">Muet</string>
     <string name="action_play_sound">Émettre un son</string>
@@ -40,6 +43,17 @@
     <string name="action_turn_on_bt">Activer le Bluetooth</string>
     <string name="adaptive_result">Dernier résultat adaptatif : %1$d</string>
     <string name="adaptive_running">Adaptation…</string>
+    <string name="ambient_channel">Amplifier l’environnement</string>
+    <string name="ambient_gain">Amplification</string>
+    <string name="ambient_info">Fonctionne uniquement avec un casque Bluetooth connecté. Rien n’est enregistré, conservé ni envoyé.</string>
+    <string name="ambient_no_headphones">Aucun casque Bluetooth connecté ; « Amplifier l’environnement » a été arrêté (protection contre l’effet Larsen).</string>
+    <string name="ambient_notification">Votre environnement est diffusé dans le casque.</string>
+    <string name="ambient_permission">« Amplifier l’environnement » a besoin d’accéder au micro. Autorisez-le dans la demande ou dans les réglages de l’app.</string>
+    <string name="ambient_speech">Mettre les voix en avant</string>
+    <string name="ambient_speech_desc">Fait ressortir la parole et atténue les grondements graves.</string>
+    <string name="ambient_subtitle">Diffuse votre environnement dans le casque grâce au micro de cette tablette ou de ce téléphone — plus fort et plus net, par exemple pour les conversations. Léger décalage.</string>
+    <string name="ambient_title">Amplifier l’environnement</string>
+    <string name="ambient_unavailable">Impossible de démarrer le micro. Fermez les autres apps qui l’utilisent et réessayez.</string>
     <string name="analysis_firmware">Micrologiciel</string>
     <string name="analysis_hardware">Matériel</string>
     <string name="analysis_manufacturer">Fabricant</string>
@@ -71,6 +85,7 @@
     <string name="ble_discovery_start_failed">Impossible de lancer la recherche des services</string>
     <string name="ble_giving_up">Écriture abandonnée après %1$d tentatives</string>
     <string name="ble_invalid_address">Adresse Bluetooth non valide</string>
+    <string name="ble_link_stale">Le casque n’accepte plus les commandes — reconnexion</string>
     <string name="ble_lost_133">Connexion perdue (statut 133)</string>
     <string name="ble_no_chars">Les caractéristiques de commande Picun sont absentes</string>
     <string name="ble_no_service">Cet appareil ne propose pas le service de commande Picun</string>
@@ -147,6 +162,7 @@
     <string name="group_controls">Commandes</string>
     <string name="group_device">Appareil</string>
     <string name="group_storage">Données enregistrées</string>
+    <string name="group_updates">Mises à jour</string>
     <string name="head_not_applied">Le casque indique toujours que le suivi de la tête est désactivé ; la modification n’a pas été appliquée. Envoyez le journal de diagnostic copié pour que ce modèle puisse être pris en charge.</string>
     <string name="head_title">Suivi des mouvements de la tête</string>
     <string name="heating_idle">Chauffage des coussinets du casque gaming.</string>
@@ -254,6 +270,7 @@
     <string name="presets_custom">Préréglages d’égaliseur personnalisés</string>
     <string name="presets_none">Aucun préréglage personnalisé n’est enregistré pour cet appareil.</string>
     <string name="privacy_no_account">Sans compte</string>
+    <string name="privacy_no_cloud">Sans cloud</string>
     <string name="privacy_no_tracking">Sans pistage</string>
     <string name="privacy_offline">Hors ligne</string>
     <string name="probe_adaptive">ANC adaptative</string>
@@ -288,6 +305,7 @@
     <string name="save_preset_title">Enregistrer le préréglage d’égaliseur</string>
     <string name="scan_find_title">Trouver vos écouteurs</string>
     <string name="scan_footer">Cette app communique uniquement avec les appareils qui proposent le service de commande Picun ou qui s’annoncent comme Picun. Le catalogue public des modèles est intégré, l’app n’a donc jamais besoin du réseau.</string>
+    <string name="scan_footer_updates">Cette app communique uniquement avec les appareils qui proposent le service de commande Picun ou qui s’annoncent comme Picun. Le catalogue public des modèles est intégré ; Internet sert uniquement à rechercher les mises à jour sur GitHub.</string>
     <string name="scan_hint">Recherche les appareils Picun à proximité.</string>
     <string name="scan_keep_close">Gardez les écouteurs à proximité et allumés.</string>
     <string name="scan_model_family">%1$s · famille %2$s</string>
@@ -315,6 +333,7 @@
     <string name="touch_subtitle">Gestes tactiles sur les écouteurs.</string>
     <string name="touch_title">Commandes tactiles</string>
     <string name="transparency_level">Niveau de transparence</string>
+    <string name="transparency_single_level">Ce modèle n’a qu’un seul niveau de transparence, défini dans le casque lui-même.</string>
     <string name="unknown_body_enabled">Les commandes expérimentales sont activées pour cet appareil. L’app utilise le jeu de commandes courant ; certaines commandes peuvent rester sans effet ou se comporter différemment sur ce modèle.</string>
     <string name="unknown_body_locked">Ce modèle ne figure pas dans le catalogue intégré : l’app reste en lecture seule tant que vous ne l’autorisez pas. Les requêtes sont sans risque et affichent ce que transmettent les écouteurs.</string>
     <string name="unknown_hint">Ouvrez le diagnostic pour voir chaque réponse et aider à documenter ce modèle.</string>
@@ -322,6 +341,27 @@
     <string name="unknown_subtitle">Produit %1$s/%2$s</string>
     <string name="unknown_title">Modèle non reconnu</string>
     <string name="unknown_value">inconnu</string>
+    <string name="update_auto">Rechercher automatiquement les mises à jour</string>
+    <string name="update_auto_desc">Vérifie GitHub environ deux fois par jour et vous avertit dès qu’une nouvelle version est disponible.</string>
+    <string name="update_available">La version %1$s est disponible</string>
+    <string name="update_channel">Mises à jour de l’app</string>
+    <string name="update_check">Rechercher des mises à jour</string>
+    <string name="update_checking">Recherche de mises à jour sur GitHub…</string>
+    <string name="update_dialog_body">La version %1$s est disponible. Vous avez la version %2$s.</string>
+    <string name="update_dialog_title">Mise à jour logicielle</string>
+    <string name="update_downloading">Téléchargement de la mise à jour… %1$d %%</string>
+    <string name="update_failed_corrupt">Le fichier téléchargé n’est pas une mise à jour valide de Picun Control.</string>
+    <string name="update_failed_install">La mise à jour n’a pas pu être installée.</string>
+    <string name="update_failed_install_detail">La mise à jour n’a pas pu être installée : %1$s</string>
+    <string name="update_failed_network">Impossible de joindre GitHub. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="update_failed_not_newer">La version téléchargée n’est pas plus récente que celle installée.</string>
+    <string name="update_failed_signature">Cette mise à jour est signée avec une autre clé que l’app installée. Désinstallez l’app une fois et installez la nouvelle version manuellement ; ensuite, les mises à jour fonctionneront automatiquement.</string>
+    <string name="update_install">Installer la mise à jour</string>
+    <string name="update_installed_version">Version installée : %1$s</string>
+    <string name="update_installing">Installation de la mise à jour…</string>
+    <string name="update_notification_title">Mise à jour de Picun Control</string>
+    <string name="update_permission">Autorisez « Installer des applis inconnues » pour Picun Control dans la fenêtre ouverte, puis touchez à nouveau « Installer la mise à jour ».</string>
+    <string name="update_up_to_date">À jour : la version %1$s est la plus récente.</string>
     <string name="volume_differs">%1$d %% · les écouteurs indiquent %2$d %%</string>
     <string name="volume_title">Volume</string>
     <string name="waiting_for_earbuds">En attente des écouteurs…</string>

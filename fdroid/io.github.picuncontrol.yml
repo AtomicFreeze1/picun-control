@@ -4,11 +4,10 @@
 # to https://gitlab.com/fdroid/fdroiddata. F-Droid then builds the app from the
 # tagged source and signs it with F-Droid's own key; no developer key is needed.
 #
-# Optional, later: reproducible builds with the developer's signature. Publish the
-# release APK signed with your own key on GitHub, then add
-#   Binaries: https://github.com/AtomicFreeze1/picun-control/releases/download/v%v/app-release.apk
-#   AllowedAPKSigningKeys: <SHA-256 fingerprint of your key, lower case, no colons>
-# F-Droid then ships your signed APK if its own build is byte-identical.
+# From version 1.3 on the app has two product flavors: F-Droid must build the
+# `fdroid` flavor (no updater, no INTERNET permission), i.e. `gradle: [fdroid]`.
+# The APKs on GitHub releases are the `github` flavor (built-in updater), so they
+# are not byte-identical to F-Droid's build and cannot be used as `Binaries:`.
 
 Categories:
   - Connectivity
@@ -29,6 +28,14 @@ Builds:
     subdir: app
     gradle:
       - yes
+
+# Template for the next entry (versions >= 1.3):
+#  - versionName: '1.3'
+#    versionCode: 4
+#    commit: v1.3
+#    subdir: app
+#    gradle:
+#      - fdroid
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

@@ -75,6 +75,7 @@ fun PicunRoot(vm: AppViewModel = viewModel()) {
         Screen.Advanced -> AdvancedScreen(state, vm)
       }
     }
+    UpdateDialogHost()
     SnackbarHost(
       snackbar,
       modifier = Modifier

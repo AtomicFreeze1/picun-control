@@ -36,6 +36,15 @@ class Prefs(context: Context) {
     get() = sp.getBoolean(KEY_EQ_BASS_LINKED, true)
     set(value) = sp.edit { putBoolean(KEY_EQ_BASS_LINKED, value) }
 
+  /** Ambient boost: extra gain in dB and speech emphasis. */
+  var ambientGainDb: Int
+    get() = sp.getInt(KEY_AMBIENT_GAIN, 6)
+    set(value) = sp.edit { putInt(KEY_AMBIENT_GAIN, value) }
+
+  var ambientSpeech: Boolean
+    get() = sp.getBoolean(KEY_AMBIENT_SPEECH, true)
+    set(value) = sp.edit { putBoolean(KEY_AMBIENT_SPEECH, value) }
+
   fun experimentalControls(address: String): Boolean =
     sp.getBoolean("experimental_$address", false)
 
@@ -111,6 +120,8 @@ class Prefs(context: Context) {
   private companion object {
     const val KEY_AUTO_GAME = "auto_apply_game_mode"
     const val KEY_EQ_BASS_LINKED = "eq_bass_linked"
+    const val KEY_AMBIENT_GAIN = "ambient_gain_db"
+    const val KEY_AMBIENT_SPEECH = "ambient_speech"
     const val KEY_LAST_ADDRESS = "last_address"
     const val KEY_LAST_NAME = "last_name"
     const val KEY_LAST_PRODUCT_TYPE = "last_product_type"

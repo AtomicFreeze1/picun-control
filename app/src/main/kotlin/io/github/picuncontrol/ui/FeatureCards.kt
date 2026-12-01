@@ -271,7 +271,7 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
   // Prefer the reported ANC level; if the device answers 0, keep the level last sent so the
   // slider does not jump back to "low" after every change.
   val ancReported = noise?.level?.takeIf { noise.mode == NoiseMode.ANC && it in 1..16 }
-  val level = ancReported ?: state.sentAncLevel ?: 14
+  val level = ancReported ?: state.sentAncLevel ?: 16
   var levelSlider by remember(level) { mutableFloatStateOf(nearestAncIndex(level).toFloat()) }
 
   SectionCard(
@@ -331,7 +331,11 @@ fun NoiseCard(state: AppUiState, vm: AppViewModel) {
       }
     }
 
-    if (familyA && noise?.mode == NoiseMode.TRANSPARENCY) {
+    if (familyA && noise?.mode == NoiseMode.TRANSPARENCY && state.transparencyLevelFixed) {
+      InfoText(stringResource(R.string.transparency_single_level))
+    }
+
+    if (familyA && noise?.mode == NoiseMode.TRANSPARENCY && !state.transparencyLevelFixed) {
       // Some models (e.g. F8Max) answer transparency with level 0. Then the level last sent
       // is shown and labelled as such, instead of leaving the control looking dead.
       val reported = TRANSPARENCY_LEVELS.indexOf(noise.level).takeIf { it >= 0 }

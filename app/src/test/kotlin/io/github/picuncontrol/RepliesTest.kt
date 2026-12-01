@@ -70,6 +70,18 @@ class RepliesTest {
     assertEquals(0, short.level)
   }
 
+  /** Real Picun F8 Max replies (user log 2026-11-30): ANC keeps its level, transparency stores 0. */
+  @Test fun noiseF8MaxHardware() {
+    val strong = Replies.noise(reply("FCFA037601001025"))!!
+    assertEquals(NoiseMode.ANC, strong.mode)
+    assertEquals(16, strong.level)
+    assertEquals(1, Replies.noise(reply("FCFA0376010001E6"))!!.level)
+    val transparency = Replies.noise(reply("FCFA03760200005C"))!!
+    assertEquals(NoiseMode.TRANSPARENCY, transparency.mode)
+    assertEquals(0, transparency.level)
+    assertEquals(NoiseMode.OFF, Replies.noise(reply("FCFA037600000013"))!!.mode)
+  }
+
   @Test fun noiseFamilyB() {
     assertEquals(NoiseMode.OFF, Replies.noise(reply("040101010006EC7A"))!!.mode)
     assertEquals(NoiseMode.ANC, Replies.noise(reply("0401010100006C78"))!!.mode)

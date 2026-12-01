@@ -13,8 +13,22 @@ android {
     applicationId = "io.github.picuncontrol"
     minSdk = 26
     targetSdk = 37
-    versionCode = 3
-    versionName = "1.2"
+    versionCode = 4
+    versionName = "1.3"
+  }
+
+  // Two distributions from one source tree:
+  //  - github: built-in updater (INTERNET only for GitHub release checks and downloads)
+  //  - fdroid: no updater and no network permission; F-Droid delivers updates itself
+  flavorDimensions += "distribution"
+  productFlavors {
+    create("github") {
+      dimension = "distribution"
+      buildConfigField("String", "UPDATE_REPO", "\"AtomicFreeze1/picun-control\"")
+    }
+    create("fdroid") {
+      dimension = "distribution"
+    }
   }
 
   // Release signing with the developer's own key, read from a local, git-ignored

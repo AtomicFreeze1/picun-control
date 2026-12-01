@@ -8,6 +8,7 @@ Reference: `docs/PROTOCOL.md` (BLE protocol), `docs/MODELS.md` (model DB), `docs
 Rules:
 - Facts not confirmed on real hardware stay marked UNVERIFIED in the docs; update docs when hardware confirms.
 - Never send destructive commands (factory reset, rename, unknown) without a UI confirmation.
-- App has no network permission, no accounts, no location, no analytics.
+- No accounts, no location, no analytics. The `fdroid` build has no network permission; the `github`
+  build uses `INTERNET` only for the switchable updater (this repository's GitHub releases).
 - `Protocol.kt` stays pure Kotlin; every packet builder/parser gets a unit test with known bytes.
-- Build: `./gradlew testDebugUnitTest assembleDebug`.
+- Build: `./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest assembleGithubDebug assembleFdroidDebug`.

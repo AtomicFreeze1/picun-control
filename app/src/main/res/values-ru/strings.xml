@@ -2,8 +2,10 @@
 <resources>
     <string name="about_affiliation">Не связано с Picun. Название «Picun» используется только для указания совместимости.</string>
     <string name="about_points">• Без доступа к интернету\n• Без аккаунта и входа\n• Без доступа к геолокации на Android 12 и выше\n• Без аналитики и рекламы</string>
+    <string name="about_points_updates">• Интернет только для проверки обновлений на GitHub (можно отключить)\n• Без аккаунта и входа\n• Без доступа к геолокации на Android 12 и выше\n• Без аналитики и рекламы</string>
     <string name="about_protocol">Протокол Bluetooth восстановлен на основе официального приложения. Некоторые функции ещё не проверены на реальных устройствах.</string>
     <string name="about_tagline">Неофициальное офлайн-приложение для управления наушниками Picun.</string>
+    <string name="about_tagline_updates">Неофициальное приложение для управления наушниками Picun — без облака и без аккаунта.</string>
     <string name="action_adaptive">Запустить адаптивное шумоподавление</string>
     <string name="action_allow">Разрешить</string>
     <string name="action_analyze">Проанализировать устройство</string>
@@ -23,6 +25,7 @@
     <string name="action_factory_reset">Сброс до заводских настроек</string>
     <string name="action_forget_last">Забыть последнее устройство</string>
     <string name="action_hide_probes">Скрыть запросы</string>
+    <string name="action_later">Позже</string>
     <string name="action_max">Макс.</string>
     <string name="action_mute">Без звука</string>
     <string name="action_play_sound">Воспроизвести звук</string>
@@ -40,6 +43,17 @@
     <string name="action_turn_on_bt">Включить Bluetooth</string>
     <string name="adaptive_result">Последний результат адаптации: %1$d</string>
     <string name="adaptive_running">Адаптация…</string>
+    <string name="ambient_channel">Усиление окружения</string>
+    <string name="ambient_gain">Усиление</string>
+    <string name="ambient_info">Работает только при подключённых Bluetooth-наушниках. Ничего не записывается, не сохраняется и не отправляется.</string>
+    <string name="ambient_no_headphones">Bluetooth-наушники не подключены, поэтому «Усиление окружения» остановлено (защита от обратной связи).</string>
+    <string name="ambient_notification">Звуки вокруг вас воспроизводятся в наушниках.</string>
+    <string name="ambient_permission">Для «Усиления окружения» нужен доступ к микрофону. Разрешите его в запросе или в настройках приложения.</string>
+    <string name="ambient_speech">Выделять голоса</string>
+    <string name="ambient_speech_desc">Подчёркивает речь и приглушает низкочастотный гул.</string>
+    <string name="ambient_subtitle">Воспроизводит звуки вокруг вас в наушниках через микрофон этого планшета или телефона — громче и чётче, например для разговоров. Небольшая задержка.</string>
+    <string name="ambient_title">Усиление окружения</string>
+    <string name="ambient_unavailable">Не удалось запустить микрофон. Закройте другие приложения, которые его используют, и повторите попытку.</string>
     <string name="analysis_firmware">Прошивка</string>
     <string name="analysis_hardware">Аппаратная версия</string>
     <string name="analysis_manufacturer">Производитель</string>
@@ -71,6 +85,7 @@
     <string name="ble_discovery_start_failed">Не удалось начать поиск служб</string>
     <string name="ble_giving_up">Запись отменена после попыток: %1$d</string>
     <string name="ble_invalid_address">Неверный адрес Bluetooth</string>
+    <string name="ble_link_stale">Наушники перестали принимать команды — переподключение</string>
     <string name="ble_lost_133">Соединение потеряно (статус 133)</string>
     <string name="ble_no_chars">Отсутствуют характеристики управления Picun</string>
     <string name="ble_no_service">Устройство не предоставляет службу управления Picun</string>
@@ -147,6 +162,7 @@
     <string name="group_controls">Управление</string>
     <string name="group_device">Устройство</string>
     <string name="group_storage">Сохранённые данные</string>
+    <string name="group_updates">Обновления</string>
     <string name="head_not_applied">Наушники по-прежнему сообщают, что отслеживание головы выключено, — изменение не применено. Отправьте скопированный журнал диагностики, чтобы добавить поддержку этой модели.</string>
     <string name="head_title">Отслеживание головы</string>
     <string name="heating_idle">Подогрев амбушюр игровой гарнитуры.</string>
@@ -254,6 +270,7 @@
     <string name="presets_custom">Пользовательские пресеты эквалайзера</string>
     <string name="presets_none">Для этого устройства нет сохранённых пользовательских пресетов.</string>
     <string name="privacy_no_account">Без аккаунта</string>
+    <string name="privacy_no_cloud">Без облака</string>
     <string name="privacy_no_tracking">Без отслеживания</string>
     <string name="privacy_offline">Офлайн</string>
     <string name="probe_adaptive">Адаптивное ANC</string>
@@ -288,6 +305,7 @@
     <string name="save_preset_title">Сохранить пресет эквалайзера</string>
     <string name="scan_find_title">Поиск наушников</string>
     <string name="scan_footer">Приложение работает только с устройствами, которые предоставляют службу управления Picun или определяются как Picun. Общедоступный каталог моделей встроен в приложение, поэтому сеть ему не нужна.</string>
+    <string name="scan_footer_updates">Приложение работает только с устройствами, которые предоставляют сервис управления Picun или представляются как Picun. Открытый каталог моделей встроен в приложение; интернет используется только для проверки обновлений на GitHub.</string>
     <string name="scan_hint">Ищет устройства Picun поблизости.</string>
     <string name="scan_keep_close">Держите наушники рядом и включёнными.</string>
     <string name="scan_model_family">%1$s · семейство %2$s</string>
@@ -315,6 +333,7 @@
     <string name="touch_subtitle">Сенсорные жесты на наушниках.</string>
     <string name="touch_title">Сенсорное управление</string>
     <string name="transparency_level">Уровень прозрачности</string>
+    <string name="transparency_single_level">У этой модели только один уровень прозрачности, он задан в самих наушниках.</string>
     <string name="unknown_body_enabled">Для этого устройства включены экспериментальные функции. Приложение использует общий набор команд; некоторые из них могут не работать или работать иначе на этой модели.</string>
     <string name="unknown_body_locked">Этой модели нет во встроенном каталоге, поэтому приложение работает в режиме только чтения, пока вы не включите управление. Запросы безопасны и показывают, что сообщают наушники.</string>
     <string name="unknown_hint">Откройте «Диагностику», чтобы видеть все ответы и помочь изучить эту модель.</string>
@@ -322,6 +341,27 @@
     <string name="unknown_subtitle">Продукт %1$s/%2$s</string>
     <string name="unknown_title">Неизвестная модель</string>
     <string name="unknown_value">неизвестно</string>
+    <string name="update_auto">Автоматически проверять обновления</string>
+    <string name="update_auto_desc">Проверяет GitHub примерно два раза в день и уведомляет о новой версии.</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_channel">Обновления приложения</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_checking">Поиск обновлений на GitHub…</string>
+    <string name="update_dialog_body">Доступна версия %1$s. Установлена версия %2$s.</string>
+    <string name="update_dialog_title">Обновление ПО</string>
+    <string name="update_downloading">Загрузка обновления… %1$d %%</string>
+    <string name="update_failed_corrupt">Загруженный файл не является обновлением Picun Control.</string>
+    <string name="update_failed_install">Не удалось установить обновление.</string>
+    <string name="update_failed_install_detail">Не удалось установить обновление: %1$s</string>
+    <string name="update_failed_network">Не удалось подключиться к GitHub. Проверьте подключение к интернету и повторите попытку.</string>
+    <string name="update_failed_not_newer">Загруженная версия не новее установленной.</string>
+    <string name="update_failed_signature">Это обновление подписано другим ключом, чем установленное приложение. Один раз удалите приложение и установите новую версию вручную — после этого обновления будут работать автоматически.</string>
+    <string name="update_install">Установить обновление</string>
+    <string name="update_installed_version">Установленная версия: %1$s</string>
+    <string name="update_installing">Установка обновления…</string>
+    <string name="update_notification_title">Обновление Picun Control</string>
+    <string name="update_permission">Разрешите «Установку неизвестных приложений» для Picun Control в открывшемся окне, затем снова нажмите «Установить обновление».</string>
+    <string name="update_up_to_date">Установлена последняя версия: %1$s.</string>
     <string name="volume_differs">%1$d %% · наушники сообщают %2$d %%</string>
     <string name="volume_title">Громкость</string>
     <string name="waiting_for_earbuds">Ожидание наушников…</string>

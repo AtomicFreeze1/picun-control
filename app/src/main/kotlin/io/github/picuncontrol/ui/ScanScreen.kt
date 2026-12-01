@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import io.github.picuncontrol.update.Updater
+import io.github.picuncontrol.update.UpdateState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.automirrored.rounded.BluetoothSearching
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
@@ -60,6 +64,7 @@ import androidx.core.net.toUri
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
+import io.github.picuncontrol.model.DisplayName
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.model.PicunModel
 import io.github.picuncontrol.ui.theme.Glass
@@ -162,7 +167,7 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
     item {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PrivacyPill(Icons.Rounded.PersonOff, stringResource(R.string.privacy_no_account), g.indigo)
-        PrivacyPill(Icons.Rounded.CloudOff, stringResource(R.string.privacy_offline), g.teal)
+        PrivacyPill(Icons.Rounded.CloudOff, stringResource(if (Updater.supported) R.string.privacy_no_cloud else R.string.privacy_offline), g.teal)
         PrivacyPill(Icons.Rounded.VisibilityOff, stringResource(R.string.privacy_no_tracking), g.pink)
       }
     }
@@ -241,7 +246,7 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
             Column(Modifier.weight(1f)) {
               Text(stringResource(R.string.last_device), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
               Text(
-                last.second.ifBlank { last.first },
+                DisplayName.pretty(last.second).ifBlank { last.first },
                 style = MaterialTheme.typography.titleMedium,
                 color = g.textPrimary,
                 maxLines = 1,
@@ -289,9 +294,14 @@ fun ScanScreen(state: AppUiState, vm: AppViewModel) {
 
     item {
       InfoText(
-        stringResource(R.string.scan_footer),
+        stringResource(if (Updater.supported) R.string.scan_footer_updates else R.string.scan_footer),
         modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
       )
+    }
+
+    // GitHub build only: manual update check without connecting headphones first.
+    if (Updater.supported) {
+      item(key = "update") { ScanUpdateRow() }
     }
   }
 }
@@ -370,7 +380,7 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, model: PicunModel?, on
   val g = Glass.colors
   val advert = device.advert
   val subtitle = when {
-    model != null -> stringResource(R.string.scan_model_family, model.name, model.family.name)
+    model != null -> stringResource(R.string.scan_model_family, DisplayName.pretty(model.name), model.family.name)
     advert != null -> stringResource(R.string.device_family_product, advert.family.name, advert.productType, advert.productNumber)
     else -> stringResource(R.string.device_compatible)
   }
@@ -385,7 +395,7 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, model: PicunModel?, on
     Spacer(Modifier.width(16.dp))
     Column(Modifier.weight(1f)) {
       Text(
-        device.name.trim().ifBlank { stringResource(R.string.default_device_name) },
+        DisplayName.pretty(device.name).ifBlank { stringResource(R.string.default_device_name) },
         style = MaterialTheme.typography.bodyLarge,
         color = g.textPrimary,
         maxLines = 1,
@@ -403,5 +413,28 @@ private fun DeviceRow(device: PicunConnection.ScanDevice, model: PicunModel?, on
     SignalBars(device.rssi)
     Spacer(Modifier.width(8.dp))
     Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = null, tint = g.textTertiary)
+  }
+}
+
+@Composable
+private fun ScanUpdateRow() {
+  val context = LocalContext.current
+  val update by Updater.state.collectAsStateWithLifecycle()
+  val available = update is UpdateState.Available
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    GlassButton(
+      text = stringResource(if (available) R.string.update_install else R.string.update_check),
+      onClick = {
+        if (available) {
+          Updater.install(context)
+        } else {
+          Updater.check(context, manual = true)
+        }
+      },
+      style = GlassButtonStyle.Glass,
+      icon = Icons.Rounded.SystemUpdate,
+      modifier = Modifier.fillMaxWidth(),
+    )
+    InfoText(updateStatusText(update), modifier = Modifier.padding(horizontal = 6.dp))
   }
 }

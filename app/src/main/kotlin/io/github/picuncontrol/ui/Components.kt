@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import io.github.picuncontrol.R
+import io.github.picuncontrol.model.DisplayName
 import io.github.picuncontrol.ble.PicunConnection
 import io.github.picuncontrol.text.asString
 import io.github.picuncontrol.ui.theme.Glass
@@ -279,4 +280,5 @@ fun IconLine(icon: ImageVector, text: String, color: Color = Glass.colors.textSe
 
 /** Device name for headings, with a localized placeholder when nothing is known yet. */
 @Composable
-fun AppUiState.displayTitle(): String = titleOrNull ?: stringResource(R.string.default_device_name)
+fun AppUiState.displayTitle(): String =
+  titleOrNull?.let(DisplayName::pretty) ?: stringResource(R.string.default_device_name)

@@ -2,8 +2,10 @@
 <resources>
     <string name="about_affiliation">Ingen tilknytning til Picun. »Picun« bruges kun til at beskrive kompatibilitet.</string>
     <string name="about_points">• Ingen internettilladelse\n• Ingen konto eller login\n• Ingen lokationstilladelse på Android 12 og nyere\n• Ingen analyse eller reklamer</string>
+    <string name="about_points_updates">• Internet kun til at søge efter opdateringer på GitHub (kan slås fra)\n• Ingen konto eller login\n• Ingen lokationstilladelse på Android 12 og nyere\n• Ingen analyse eller reklamer</string>
     <string name="about_protocol">Bluetooth-protokollen er rekonstrueret ud fra den officielle app. Nogle funktioner er endnu ikke bekræftet på rigtig hardware.</string>
     <string name="about_tagline">Uofficiel offline-app til styring af Picun-høretelefoner.</string>
+    <string name="about_tagline_updates">Uofficiel app til styring af Picun-høretelefoner – uden sky og uden konto.</string>
     <string name="action_adaptive">Start adaptiv ANC</string>
     <string name="action_allow">Tillad</string>
     <string name="action_analyze">Analysér enheden</string>
@@ -23,6 +25,7 @@
     <string name="action_factory_reset">Nulstil til fabriksindstillinger</string>
     <string name="action_forget_last">Glem senest forbundne enhed</string>
     <string name="action_hide_probes">Skjul forespørgsler</string>
+    <string name="action_later">Senere</string>
     <string name="action_max">Maks.</string>
     <string name="action_mute">Lydløs</string>
     <string name="action_play_sound">Afspil lyd</string>
@@ -40,6 +43,17 @@
     <string name="action_turn_on_bt">Slå Bluetooth til</string>
     <string name="adaptive_result">Seneste adaptive resultat: %1$d</string>
     <string name="adaptive_running">Tilpasser …</string>
+    <string name="ambient_channel">Forstærk omgivelser</string>
+    <string name="ambient_gain">Forstærkning</string>
+    <string name="ambient_info">Virker kun, mens Bluetooth-høretelefoner er forbundet. Intet optages, gemmes eller sendes.</string>
+    <string name="ambient_no_headphones">Ingen Bluetooth-høretelefoner forbundet, så »Forstærk omgivelser« blev stoppet (beskytter mod rundkobling).</string>
+    <string name="ambient_notification">Dine omgivelser afspilles i høretelefonerne.</string>
+    <string name="ambient_permission">»Forstærk omgivelser« kræver adgang til mikrofonen. Tillad det i dialogen eller i appindstillingerne.</string>
+    <string name="ambient_speech">Fremhæv stemmer</string>
+    <string name="ambient_speech_desc">Fremhæver tale og dæmper dyb brummen.</string>
+    <string name="ambient_subtitle">Afspiller dine omgivelser i høretelefonerne via denne tablets eller telefons mikrofon – højere og tydeligere, f.eks. til samtaler. Let forsinkelse.</string>
+    <string name="ambient_title">Forstærk omgivelser</string>
+    <string name="ambient_unavailable">Mikrofonen kunne ikke startes. Luk andre apps, der bruger den, og prøv igen.</string>
     <string name="analysis_firmware">Firmware</string>
     <string name="analysis_hardware">Hardware</string>
     <string name="analysis_manufacturer">Producent</string>
@@ -71,6 +85,7 @@
     <string name="ble_discovery_start_failed">Søgningen efter tjenester kunne ikke startes</string>
     <string name="ble_giving_up">Skrivningen blev opgivet efter %1$d forsøg</string>
     <string name="ble_invalid_address">Ugyldig Bluetooth-adresse</string>
+    <string name="ble_link_stale">Høretelefonerne modtager ikke længere kommandoer – forbinder igen</string>
     <string name="ble_lost_133">Forbindelsen blev afbrudt (status 133)</string>
     <string name="ble_no_chars">Picun-kontrolkarakteristikkerne mangler</string>
     <string name="ble_no_service">Denne enhed tilbyder ikke Picun-kontroltjenesten</string>
@@ -147,6 +162,7 @@
     <string name="group_controls">Betjening</string>
     <string name="group_device">Enhed</string>
     <string name="group_storage">Gemte data</string>
+    <string name="group_updates">Opdateringer</string>
     <string name="head_not_applied">Høretelefonerne rapporterer stadig hovedsporing som slået fra, så den blev ikke anvendt. Send venligst den kopierede diagnoselog, så denne model kan understøttes.</string>
     <string name="head_title">Hovedsporing</string>
     <string name="heating_idle">Opvarmning af gamingheadsettets ørepuder.</string>
@@ -254,6 +270,7 @@
     <string name="presets_custom">Egne EQ-forudindstillinger</string>
     <string name="presets_none">Der er ingen egne forudindstillinger gemt for denne enhed.</string>
     <string name="privacy_no_account">Ingen konto</string>
+    <string name="privacy_no_cloud">Ingen sky</string>
     <string name="privacy_no_tracking">Ingen sporing</string>
     <string name="privacy_offline">Offline</string>
     <string name="probe_adaptive">Adaptiv ANC</string>
@@ -288,6 +305,7 @@
     <string name="save_preset_title">Gem EQ-forudindstilling</string>
     <string name="scan_find_title">Find dine høretelefoner</string>
     <string name="scan_footer">Appen kommunikerer kun med enheder, der tilbyder Picun-kontroltjenesten eller annoncerer sig som Picun. Det offentlige modelkatalog følger med appen, så den aldrig har brug for netværket.</string>
+    <string name="scan_footer_updates">Appen kommunikerer kun med enheder, der tilbyder Picun-kontroltjenesten eller annoncerer sig som Picun. Det offentlige modelkatalog er indbygget; internettet bruges kun til at søge efter opdateringer på GitHub.</string>
     <string name="scan_hint">Søger efter Picun-enheder i nærheden.</string>
     <string name="scan_keep_close">Hold høretelefonerne tæt på og tændt.</string>
     <string name="scan_model_family">%1$s · Familie %2$s</string>
@@ -315,6 +333,7 @@
     <string name="touch_subtitle">Touchbevægelser på høretelefonerne.</string>
     <string name="touch_title">Touchbetjening</string>
     <string name="transparency_level">Gennemlytningsniveau</string>
+    <string name="transparency_single_level">Denne model har kun ét gennemsigtighedsniveau, som er fast indstillet i høretelefonerne.</string>
     <string name="unknown_body_enabled">Eksperimentel styring er slået til for denne enhed. Appen bruger de almindelige kommandoer; nogle af dem gør måske intet eller virker anderledes på denne model.</string>
     <string name="unknown_body_locked">Denne model findes ikke i det medfølgende katalog, så appen er skrivebeskyttet, indtil du vælger andet. Forespørgsler er sikre og viser, hvad høretelefonerne rapporterer.</string>
     <string name="unknown_hint">Åbn Diagnosticering for at se alle svar og hjælpe med at kortlægge denne model.</string>
@@ -322,6 +341,27 @@
     <string name="unknown_subtitle">Produkt %1$s/%2$s</string>
     <string name="unknown_title">Ukendt model</string>
     <string name="unknown_value">ukendt</string>
+    <string name="update_auto">Søg automatisk efter opdateringer</string>
+    <string name="update_auto_desc">Tjekker GitHub cirka to gange om dagen og giver besked, når en ny version er tilgængelig.</string>
+    <string name="update_available">Version %1$s er tilgængelig</string>
+    <string name="update_channel">Appopdateringer</string>
+    <string name="update_check">Søg efter opdateringer</string>
+    <string name="update_checking">Søger efter opdateringer på GitHub …</string>
+    <string name="update_dialog_body">Version %1$s er tilgængelig. Du har version %2$s.</string>
+    <string name="update_dialog_title">Softwareopdatering</string>
+    <string name="update_downloading">Henter opdatering … %1$d %%</string>
+    <string name="update_failed_corrupt">Den hentede fil er ikke en gyldig opdatering til Picun Control.</string>
+    <string name="update_failed_install">Opdateringen kunne ikke installeres.</string>
+    <string name="update_failed_install_detail">Opdateringen kunne ikke installeres: %1$s</string>
+    <string name="update_failed_network">GitHub kunne ikke nås. Tjek din internetforbindelse, og prøv igen.</string>
+    <string name="update_failed_not_newer">Den hentede version er ikke nyere end den installerede.</string>
+    <string name="update_failed_signature">Denne opdatering er signeret med en anden nøgle end den installerede app. Afinstaller appen én gang, og installer den nye version manuelt – derefter virker opdateringer automatisk.</string>
+    <string name="update_install">Installer opdatering</string>
+    <string name="update_installed_version">Installeret version: %1$s</string>
+    <string name="update_installing">Installerer opdatering …</string>
+    <string name="update_notification_title">Opdatering til Picun Control</string>
+    <string name="update_permission">Tillad »Installer ukendte apps« for Picun Control i det vindue, der åbnede, og tryk derefter på »Installer opdatering« igen.</string>
+    <string name="update_up_to_date">Opdateret – version %1$s er den nyeste.</string>
     <string name="volume_differs">%1$d %% · høretelefonerne rapporterer %2$d %%</string>
     <string name="volume_title">Lydstyrke</string>
     <string name="waiting_for_earbuds">Venter på høretelefonerne …</string>
