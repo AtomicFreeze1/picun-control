@@ -30,6 +30,8 @@ crash reporting. The model catalogue is bundled in the APK.
   wind-noise reduction, LDAC, bass boost, sleep mode.
 - **Model database** — the public Picun catalogue (112 products) decides which cards to show.
   Unknown models stay read-only until the user opts into experimental controls.
+- **Updates** (GitHub build) — manual and automatic update check, download and install, like a
+  phone maker's software-update screen.
 - **Diagnostics** — CRC-checked raw hex log, protocol detection, and read-only probes for every
   command, so users can map new models and report results.
 - **Safety** — every incoming packet is length- and CRC-validated; destructive commands (rename,
@@ -65,7 +67,11 @@ longer show it. The BLE service is still there.
 
 ## Install
 
-- **APK:** build it yourself with the instructions below (debug or release).
+- **APK (GitHub releases):** the GitHub build has a built-in updater — Settings → Updates
+  (“Check for updates”, “Check for updates automatically”). It asks GitHub about twice a day,
+  shows a notification and a “Software update” dialog, downloads the APK attached to the release
+  and hands it to Android's installer.
+- **APK, self-built:** see the instructions below.
 - **F-Droid:** store texts and screenshots are under `fastlane/`, the build recipe for the
   `fdroiddata` merge request is `fdroid/io.github.picuncontrol.yml`; publication is pending.
 
@@ -73,9 +79,16 @@ longer show it. The BLE service is still there.
 
 Requirements: JDK 17+, Android SDK with API 37.
 
+There are two distributions (product flavors) from the same source:
+
+| Flavor | Updater | Network permission | Used for |
+|---|---|---|---|
+| `github` | yes (GitHub releases of this repository only) | `INTERNET`, `REQUEST_INSTALL_PACKAGES` | APKs attached to GitHub releases |
+| `fdroid` | no | none | F-Droid (updates come from F-Droid) |
+
 ```bash
-./gradlew testDebugUnitTest assembleDebug
-# debug APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest assembleGithubDebug
+# debug APK: app/build/outputs/apk/github/debug/app-github-debug.apk
 ```
 
 No `local.properties` is committed; point `sdk.dir` at your Android SDK.
@@ -105,7 +118,23 @@ releases, or reproducible builds that F-Droid ships with your signature) use one
 
    Both files are listed in `.gitignore` and must never be committed.
 
-3. Build: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+3. Build: `./gradlew assembleGithubRelease` →
+   `app/build/outputs/apk/github/release/app-github-release.apk`.
+
+#### Publishing an update (built-in updater)
+
+The workflow `.github/workflows/release.yml` builds, signs and attaches the APK whenever a GitHub
+release is published. The key never goes into the repository; the workflow reads it from four
+repository secrets (GitHub → Settings → Secrets and variables → Actions):
+`SIGNING_KEYSTORE_BASE64` (the `.jks` file, base64-encoded: `base64 -w0 file.jks`),
+`SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Then:
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts` (and add a changelog).
+2. Publish a GitHub release whose tag is `v` + `versionName` (for example `v1.4`).
+3. The workflow attaches `PicunControl-<version>.apk`; installed apps find it on their next check.
+
+The updater only downloads `https://github.com/<repo>/releases/download/…`, and installs nothing
+unless the APK has this package name, a higher version code and the same signing key.
 
 Without `keystore.properties` the release build stays unsigned (as F-Droid expects). The key's
 SHA-256 fingerprint for F-Droid's `AllowedAPKSigningKeys` is shown by
@@ -158,8 +187,12 @@ exists to change that: connect a model, tap the probes, and record the raw repli
 
 ## Privacy
 
-- No `INTERNET` permission in the merged manifest.
-- No account, login, cloud sync or server calls at runtime.
+- F-Droid build: no `INTERNET` permission in the merged manifest.
+- GitHub build: `INTERNET` is used for one thing only, the updater — a request to
+  `api.github.com/repos/<repo>/releases/latest` and, when you install an update, the APK download
+  from this repository's releases. No identifiers are sent (generic `User-Agent`), and automatic
+  checks can be switched off in Settings → Updates.
+- No account, login, cloud sync or other server calls at runtime.
 - No location permission on Android 12+ (`BLUETOOTH_SCAN` is declared with `neverForLocation`).
 - Android 11 and older still require location permission for any BLE scan; the app never reads or
   stores location.
@@ -171,8 +204,8 @@ exists to change that: connect a model, tap the probes, and record the raw repli
 ## Development
 
 ```bash
-./gradlew testDebugUnitTest     # protocol vectors, parser, model catalogue
-./gradlew assembleDebug
+./gradlew testGithubDebugUnitTest testFdroidDebugUnitTest   # protocol vectors, parsers, catalogue
+./gradlew assembleGithubDebug
 ```
 
 A debug-only UI preview is available without hardware:

@@ -2,8 +2,10 @@
 <resources>
     <string name="about_affiliation">لا يرتبط بشركة Picun. يُستخدم اسم «Picun» فقط لبيان التوافق.</string>
     <string name="about_points">• بلا إذن للإنترنت\n• بلا حساب أو تسجيل دخول\n• بلا إذن للموقع في Android 12 والإصدارات الأحدث\n• بلا تحليلات أو إعلانات</string>
+    <string name="about_points_updates">• الإنترنت فقط للبحث عن التحديثات على GitHub (يمكن إيقافه)\n• بلا حساب أو تسجيل دخول\n• بلا إذن للموقع في Android 12 والإصدارات الأحدث\n• بلا تحليلات أو إعلانات</string>
     <string name="about_protocol">أُعيد بناء بروتوكول البلوتوث استنادًا إلى التطبيق الرسمي. لم يُتحقق بعد من بعض الميزات على أجهزة حقيقية.</string>
     <string name="about_tagline">تطبيق غير رسمي يعمل دون اتصال للتحكم في سماعات Picun.</string>
+    <string name="about_tagline_updates">تطبيق غير رسمي للتحكم في سماعات Picun، بلا سحابة ولا حساب.</string>
     <string name="action_adaptive">تشغيل إلغاء الضوضاء التكيّفي</string>
     <string name="action_allow">سماح</string>
     <string name="action_analyze">تحليل الجهاز</string>
@@ -23,6 +25,7 @@
     <string name="action_factory_reset">إعادة ضبط المصنع</string>
     <string name="action_forget_last">نسيان آخر جهاز</string>
     <string name="action_hide_probes">إخفاء الاستعلامات</string>
+    <string name="action_later">لاحقًا</string>
     <string name="action_max">الأقصى</string>
     <string name="action_mute">كتم</string>
     <string name="action_play_sound">تشغيل الصوت</string>
@@ -158,6 +161,7 @@
     <string name="group_controls">عناصر التحكم</string>
     <string name="group_device">الجهاز</string>
     <string name="group_storage">البيانات المحفوظة</string>
+    <string name="group_updates">التحديثات</string>
     <string name="head_not_applied">لا تزال السماعة تُبلغ بأن تتبّع حركة الرأس متوقف، لذا لم يُطبَّق التغيير. أرسل سجل التشخيص المنسوخ حتى يمكن دعم هذا الطراز.</string>
     <string name="head_title">تتبّع حركة الرأس</string>
     <string name="heating_idle">تدفئة وسائد الأذن في سماعة الألعاب.</string>
@@ -265,6 +269,7 @@
     <string name="presets_custom">إعدادات المعادل المسبقة المخصصة</string>
     <string name="presets_none">لا توجد إعدادات مسبقة مخصصة محفوظة لهذا الجهاز.</string>
     <string name="privacy_no_account">بلا حساب</string>
+    <string name="privacy_no_cloud">بلا سحابة</string>
     <string name="privacy_no_tracking">بلا تتبّع</string>
     <string name="privacy_offline">بلا إنترنت</string>
     <string name="probe_adaptive">إلغاء الضوضاء التكيّفي</string>
@@ -299,6 +304,7 @@
     <string name="save_preset_title">حفظ إعداد مسبق للمعادل</string>
     <string name="scan_find_title">ابحث عن سماعاتك</string>
     <string name="scan_footer">لا يتواصل هذا التطبيق إلا مع الأجهزة التي توفر خدمة التحكم من Picun أو تُعرّف نفسها باسم Picun. ويتضمن التطبيق كتالوج الطرازات العام، لذا لا يحتاج إلى الشبكة أبدًا.</string>
+    <string name="scan_footer_updates">لا يتواصل هذا التطبيق إلا مع الأجهزة التي توفر خدمة التحكم من Picun أو تعرّف نفسها باسم Picun. كتالوج الطرازات العام مضمَّن في التطبيق، ولا يُستخدم الإنترنت إلا للبحث عن التحديثات على GitHub.</string>
     <string name="scan_hint">يبحث عن أجهزة Picun القريبة.</string>
     <string name="scan_keep_close">أبقِ السماعات قريبة وقيد التشغيل.</string>
     <string name="scan_model_family">%1$s · العائلة %2$s</string>
@@ -334,6 +340,27 @@
     <string name="unknown_subtitle">المنتج %1$s/%2$s</string>
     <string name="unknown_title">طراز غير معروف</string>
     <string name="unknown_value">غير معروف</string>
+    <string name="update_auto">البحث عن التحديثات تلقائيًا</string>
+    <string name="update_auto_desc">يتحقق من GitHub مرتين يوميًا تقريبًا ويُعلمك عند توفّر إصدار جديد.</string>
+    <string name="update_available">الإصدار %1$s متاح</string>
+    <string name="update_channel">تحديثات التطبيق</string>
+    <string name="update_check">البحث عن تحديثات</string>
+    <string name="update_checking">جارٍ البحث عن تحديثات على GitHub…</string>
+    <string name="update_dialog_body">الإصدار %1$s متاح. الإصدار المثبّت لديك هو %2$s.</string>
+    <string name="update_dialog_title">تحديث البرنامج</string>
+    <string name="update_downloading">جارٍ تنزيل التحديث… %1$d %%</string>
+    <string name="update_failed_corrupt">الملف الذي تم تنزيله ليس تحديثًا صالحًا لتطبيق Picun Control.</string>
+    <string name="update_failed_install">تعذّر تثبيت التحديث.</string>
+    <string name="update_failed_install_detail">تعذّر تثبيت التحديث: %1$s</string>
+    <string name="update_failed_network">تعذّر الاتصال بـ GitHub. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="update_failed_not_newer">الإصدار الذي تم تنزيله ليس أحدث من الإصدار المثبّت.</string>
+    <string name="update_failed_signature">هذا التحديث موقَّع بمفتاح مختلف عن التطبيق المثبّت. أزِل التطبيق مرة واحدة وثبّت الإصدار الجديد يدويًا، وبعد ذلك ستعمل التحديثات تلقائيًا.</string>
+    <string name="update_install">تثبيت التحديث</string>
+    <string name="update_installed_version">الإصدار المثبّت: %1$s</string>
+    <string name="update_installing">جارٍ تثبيت التحديث…</string>
+    <string name="update_notification_title">تحديث Picun Control</string>
+    <string name="update_permission">اسمح بـ«تثبيت التطبيقات غير المعروفة» لتطبيق Picun Control في النافذة المفتوحة، ثم اضغط «تثبيت التحديث» مرة أخرى.</string>
+    <string name="update_up_to_date">التطبيق محدَّث، والإصدار %1$s هو الأحدث.</string>
     <string name="volume_differs">%1$d٪ · تُبلغ السماعات عن %2$d٪</string>
     <string name="volume_title">مستوى الصوت</string>
     <string name="waiting_for_earbuds">في انتظار السماعات…</string>

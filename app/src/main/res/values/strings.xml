@@ -3,8 +3,10 @@
     <string name="app_name" translatable="false">Picun Control</string>
     <string name="about_affiliation">Not affiliated with Picun. “Picun” is used only to describe compatibility.</string>
     <string name="about_points">• No internet permission\n• No account or login\n• No location permission on Android 12+\n• No analytics or ads</string>
+    <string name="about_points_updates">• Internet only to check GitHub for app updates (can be switched off)\n• No account or login\n• No location permission on Android 12+\n• No analytics or ads</string>
     <string name="about_protocol">The Bluetooth protocol was reverse-engineered from the official app. Some features are still unverified on hardware.</string>
     <string name="about_tagline">Unofficial, offline control app for Picun headphones.</string>
+    <string name="about_tagline_updates">Unofficial control app for Picun headphones – no cloud, no account.</string>
     <string name="action_adaptive">Run adaptive ANC</string>
     <string name="action_allow">Allow</string>
     <string name="action_analyze">Analyse device</string>
@@ -24,6 +26,7 @@
     <string name="action_factory_reset">Factory reset</string>
     <string name="action_forget_last">Forget last device</string>
     <string name="action_hide_probes">Hide probes</string>
+    <string name="action_later">Later</string>
     <string name="action_max">Max</string>
     <string name="action_mute">Mute</string>
     <string name="action_play_sound">Play sound</string>
@@ -161,6 +164,7 @@
     <string name="group_controls">Controls</string>
     <string name="group_device">Device</string>
     <string name="group_storage">Saved data</string>
+    <string name="group_updates">Updates</string>
     <string name="head_not_applied">The headphones still report head tracking as off, so it was not applied. Please send the copied diagnostics log so this model can be supported.</string>
     <string name="head_title">Head tracking</string>
     <string name="heating_idle">Ear-cup heating of the gaming headset.</string>
@@ -268,6 +272,7 @@
     <string name="presets_custom">Custom EQ presets</string>
     <string name="presets_none">No custom presets saved for this device.</string>
     <string name="privacy_no_account">No account</string>
+    <string name="privacy_no_cloud">No cloud</string>
     <string name="privacy_no_tracking">No tracking</string>
     <string name="privacy_offline">Offline</string>
     <string name="probe_adaptive">Adaptive ANC</string>
@@ -302,6 +307,7 @@
     <string name="save_preset_title">Save EQ preset</string>
     <string name="scan_find_title">Find your headphones</string>
     <string name="scan_footer">This app only talks to devices that expose the Picun control service or advertise as Picun. It bundles the public model catalogue, so it never needs the network.</string>
+    <string name="scan_footer_updates">This app only talks to devices that expose the Picun control service or advertise as Picun. It bundles the public model catalogue; the internet is only used to check GitHub for app updates.</string>
     <string name="scan_hint">Scans for Picun devices nearby.</string>
     <string name="scan_keep_close">Keep the headphones close and switched on.</string>
     <string name="scan_model_family">%1$s · Family %2$s</string>
@@ -337,6 +343,27 @@
     <string name="unknown_subtitle">Product %1$s/%2$s</string>
     <string name="unknown_title">Unrecognized model</string>
     <string name="unknown_value">unknown</string>
+    <string name="update_auto">Check for updates automatically</string>
+    <string name="update_auto_desc">Checks GitHub about twice a day and notifies you when a new version is available.</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking GitHub for updates …</string>
+    <string name="update_dialog_body">Version %1$s is available. You have version %2$s.</string>
+    <string name="update_dialog_title">Software update</string>
+    <string name="update_downloading">Downloading update … %1$d %%</string>
+    <string name="update_failed_corrupt">The downloaded file is not a valid Picun Control update.</string>
+    <string name="update_failed_install">The update could not be installed.</string>
+    <string name="update_failed_install_detail">The update could not be installed: %1$s</string>
+    <string name="update_failed_network">Could not reach GitHub. Check your internet connection and try again.</string>
+    <string name="update_failed_not_newer">The downloaded version is not newer than the installed one.</string>
+    <string name="update_failed_signature">This update is signed with a different key than the installed app. Uninstall the app once and install the new version manually; after that, updates work automatically.</string>
+    <string name="update_install">Install update</string>
+    <string name="update_installed_version">Installed version: %1$s</string>
+    <string name="update_installing">Installing update …</string>
+    <string name="update_notification_title">Picun Control update</string>
+    <string name="update_permission">Allow “Install unknown apps” for Picun Control in the screen that opened, then tap “Install update” again.</string>
+    <string name="update_up_to_date">Up to date – version %1$s is the latest.</string>
     <string name="volume_differs">%1$d%% · headphones report %2$d%%</string>
     <string name="volume_title">Volume</string>
     <string name="waiting_for_earbuds">Waiting for the headphones…</string>

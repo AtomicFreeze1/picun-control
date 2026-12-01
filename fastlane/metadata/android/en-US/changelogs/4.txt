@@ -1,4 +1,5 @@
 - New: Ambient boost – plays your surroundings through the headphones via the tablet's or phone's microphone, with adjustable boost (0–20 dB) and voice emphasis. Live only: nothing is recorded or stored
 - ANC and transparency now switch on at their strongest official level; models with a single fixed transparency level (e.g. Picun F8 Max) no longer show a level selector that has no effect
+- Built-in updater (GitHub version): Settings → Updates, manual check and automatic checks with notification, download and install in the app
 - Ambient boost: lower delay (smaller buffers, no extra microphone effect; switches on the headphones' game mode where available)
 - Product names are shown with consistent spelling (e.g. "Picun F8 Max")

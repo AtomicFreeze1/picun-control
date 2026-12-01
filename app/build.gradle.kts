@@ -17,6 +17,20 @@ android {
     versionName = "1.3"
   }
 
+  // Two distributions from one source tree:
+  //  - github: built-in updater (INTERNET only for GitHub release checks and downloads)
+  //  - fdroid: no updater and no network permission; F-Droid delivers updates itself
+  flavorDimensions += "distribution"
+  productFlavors {
+    create("github") {
+      dimension = "distribution"
+      buildConfigField("String", "UPDATE_REPO", "\"AtomicFreeze1/picun-control\"")
+    }
+    create("fdroid") {
+      dimension = "distribution"
+    }
+  }
+
   // Release signing with the developer's own key, read from a local, git-ignored
   // `keystore.properties` in the project root (see README > Release signing).
   // Without that file the release build stays unsigned, which is what F-Droid expects:

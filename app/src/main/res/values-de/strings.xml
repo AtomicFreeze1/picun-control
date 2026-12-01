@@ -2,8 +2,10 @@
 <resources>
     <string name="about_affiliation">Keine Verbindung zu Picun. „Picun“ wird nur zur Beschreibung der Kompatibilität verwendet.</string>
     <string name="about_points">• Keine Internetberechtigung\n• Kein Konto, keine Anmeldung\n• Keine Standortberechtigung ab Android 12\n• Keine Analyse, keine Werbung</string>
+    <string name="about_points_updates">• Internet nur für die Update-Suche bei GitHub (abschaltbar)\n• Kein Konto, keine Anmeldung\n• Keine Standortberechtigung ab Android 12\n• Keine Analyse, keine Werbung</string>
     <string name="about_protocol">Das Bluetooth-Protokoll wurde aus der offiziellen App rekonstruiert. Einige Funktionen sind noch nicht an echter Hardware überprüft.</string>
     <string name="about_tagline">Inoffizielle Offline-App zur Steuerung von Picun-Kopfhörern.</string>
+    <string name="about_tagline_updates">Inoffizielle App zur Steuerung von Picun-Kopfhörern – ohne Cloud, ohne Konto.</string>
     <string name="action_adaptive">Adaptives ANC starten</string>
     <string name="action_allow">Zulassen</string>
     <string name="action_analyze">Gerät analysieren</string>
@@ -23,6 +25,7 @@
     <string name="action_factory_reset">Auf Werkseinstellungen zurücksetzen</string>
     <string name="action_forget_last">Zuletzt verbundenes Gerät vergessen</string>
     <string name="action_hide_probes">Abfragen ausblenden</string>
+    <string name="action_later">Später</string>
     <string name="action_max">Max.</string>
     <string name="action_mute">Stumm</string>
     <string name="action_play_sound">Ton abspielen</string>
@@ -158,6 +161,7 @@
     <string name="group_controls">Bedienung</string>
     <string name="group_device">Gerät</string>
     <string name="group_storage">Gespeicherte Daten</string>
+    <string name="group_updates">Updates</string>
     <string name="head_not_applied">Der Kopfhörer meldet die Kopferfassung weiterhin als aus – sie wurde nicht übernommen. Bitte schick das kopierte Diagnose-Protokoll, damit dieses Modell unterstützt werden kann.</string>
     <string name="head_title">Kopferfassung</string>
     <string name="heating_idle">Heizung der Ohrpolster des Gaming-Headsets.</string>
@@ -265,6 +269,7 @@
     <string name="presets_custom">Eigene EQ-Voreinstellungen</string>
     <string name="presets_none">Für dieses Gerät sind keine eigenen Voreinstellungen gespeichert.</string>
     <string name="privacy_no_account">Kein Konto</string>
+    <string name="privacy_no_cloud">Keine Cloud</string>
     <string name="privacy_no_tracking">Kein Tracking</string>
     <string name="privacy_offline">Offline</string>
     <string name="probe_adaptive">Adaptives ANC</string>
@@ -299,6 +304,7 @@
     <string name="save_preset_title">EQ-Voreinstellung speichern</string>
     <string name="scan_find_title">Kopfhörer finden</string>
     <string name="scan_footer">Diese App kommuniziert nur mit Geräten, die den Picun-Steuerdienst anbieten oder sich als Picun ausgeben. Der öffentliche Modellkatalog ist in der App enthalten, daher braucht sie nie eine Internetverbindung.</string>
+    <string name="scan_footer_updates">Diese App kommuniziert nur mit Geräten, die den Picun-Steuerdienst anbieten oder sich als Picun ausgeben. Der öffentliche Modellkatalog ist in der App enthalten; das Internet wird nur für die Update-Suche bei GitHub genutzt.</string>
     <string name="scan_hint">Sucht nach Picun-Geräten in der Nähe.</string>
     <string name="scan_keep_close">Halte die Kopfhörer in der Nähe und eingeschaltet.</string>
     <string name="scan_model_family">%1$s · Familie %2$s</string>
@@ -334,6 +340,27 @@
     <string name="unknown_subtitle">Produkt %1$s/%2$s</string>
     <string name="unknown_title">Unbekanntes Modell</string>
     <string name="unknown_value">unbekannt</string>
+    <string name="update_auto">Automatisch nach Updates suchen</string>
+    <string name="update_auto_desc">Prüft etwa zweimal täglich bei GitHub und benachrichtigt dich, sobald eine neue Version verfügbar ist.</string>
+    <string name="update_available">Version %1$s ist verfügbar</string>
+    <string name="update_channel">App-Updates</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_checking">Suche bei GitHub nach Updates …</string>
+    <string name="update_dialog_body">Version %1$s ist verfügbar. Installiert ist Version %2$s.</string>
+    <string name="update_dialog_title">Softwareupdate</string>
+    <string name="update_downloading">Update wird geladen … %1$d %%</string>
+    <string name="update_failed_corrupt">Die heruntergeladene Datei ist kein gültiges Update für Picun Control.</string>
+    <string name="update_failed_install">Das Update konnte nicht installiert werden.</string>
+    <string name="update_failed_install_detail">Das Update konnte nicht installiert werden: %1$s</string>
+    <string name="update_failed_network">GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="update_failed_not_newer">Die heruntergeladene Version ist nicht neuer als die installierte.</string>
+    <string name="update_failed_signature">Dieses Update ist mit einem anderen Schlüssel signiert als die installierte App. Deinstalliere die App einmalig und installiere die neue Version von Hand – danach funktionieren Updates automatisch.</string>
+    <string name="update_install">Update installieren</string>
+    <string name="update_installed_version">Installierte Version: %1$s</string>
+    <string name="update_installing">Update wird installiert …</string>
+    <string name="update_notification_title">Update für Picun Control</string>
+    <string name="update_permission">Erlaube im geöffneten Fenster „Unbekannte Apps installieren“ für Picun Control und tippe dann erneut auf „Update installieren“.</string>
+    <string name="update_up_to_date">Aktuell – Version %1$s ist die neueste.</string>
     <string name="volume_differs">%1$d %% · Kopfhörer melden %2$d %%</string>
     <string name="volume_title">Lautstärke</string>
     <string name="waiting_for_earbuds">Warte auf die Kopfhörer …</string>

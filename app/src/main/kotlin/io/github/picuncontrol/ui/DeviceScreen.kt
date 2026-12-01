@@ -399,11 +399,11 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Text(
-        stringResource(R.string.about_tagline),
+        stringResource(if (io.github.picuncontrol.update.Updater.supported) R.string.about_tagline_updates else R.string.about_tagline),
         style = MaterialTheme.typography.titleSmall,
         color = g.textPrimary,
       )
-      Text(stringResource(R.string.about_points))
+      Text(stringResource(if (io.github.picuncontrol.update.Updater.supported) R.string.about_points_updates else R.string.about_points))
       Text(stringResource(R.string.about_protocol), style = MaterialTheme.typography.bodySmall)
       Text(stringResource(R.string.about_affiliation), style = MaterialTheme.typography.bodySmall)
     }
